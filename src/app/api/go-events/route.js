@@ -1,11 +1,15 @@
-import { getUpcomingGoEvents } from "@/lib/go-events-server";
+import { getGoEventForPage, getUpcomingGoEvents } from "@/lib/go-events-server";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request) {
   try {
-    const payload = await getUpcomingGoEvents();
-    return Response.json(payload, {
+    const eventId = new URL(request.url).searchParams.get("eventId");
+    const [payload, linkedEvent] = await Promise.all([
+      getUpcomingGoEvents(),
+      eventId ? getGoEventForPage(eventId) : Promise.resolve(null),
+    ]);
+    return Response.json(eventId ? { ...payload, linkedEvent } : payload, {
       headers: {
         "Cache-Control": "no-store, max-age=0",
       },

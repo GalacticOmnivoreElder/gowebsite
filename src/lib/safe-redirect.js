@@ -6,6 +6,7 @@ const ALLOWED_REDIRECT_ROOTS = new Set([
   "/blog",
   "/downloads",
   "/education",
+  "/events",
   "/games",
   "/membership",
   "/mentorship",

@@ -22,6 +22,7 @@ export const PRODUCT_NOTIFICATION_TYPES = Object.freeze([
   "asset_pack_update",
   "training_assignment",
   "support_update",
+  "event_reminder",
 ]);
 
 function validationError(message) {
@@ -36,12 +37,17 @@ export function cleanProductNotification(input = {}, now = new Date()) {
   const title = String(input.title || "").trim().slice(0, 160);
   const message = String(input.message || "").trim().slice(0, 1000);
   const actionUrl = safeInternalRedirect(input.actionUrl, null);
+  const sourceId = input.type === "event_reminder" ? String(input.sourceId || "").trim() : "";
   if (!recipientUserId || !title || !message || !actionUrl) {
     throw validationError("Notification recipient, content, and approved internal action are required");
+  }
+  if (input.type === "event_reminder" && (!sourceId || sourceId.length > 200)) {
+    throw validationError("Event reminders require a valid source event");
   }
   return {
     recipientUserId,
     type: input.type,
+    ...(sourceId ? { sourceId } : {}),
     title,
     message,
     actionUrl,

@@ -20,13 +20,19 @@ const githubActionsJwks = createRemoteJWKSet(
   new URL(`${GITHUB_OIDC_ISSUER}/.well-known/jwks`)
 );
 
-export async function verifyGithubActionsOidcToken(token) {
+export async function verifyGithubActionsOidcToken(
+  token,
+  {
+    audience = EMAIL_OUTBOX_AUDIENCE,
+    workflowRef = EMAIL_OUTBOX_WORKFLOW_REF,
+  } = {}
+) {
   if (!token) return false;
 
   try {
     const { payload } = await jwtVerify(token, githubActionsJwks, {
       algorithms: ["RS256"],
-      audience: EMAIL_OUTBOX_AUDIENCE,
+      audience,
       issuer: GITHUB_OIDC_ISSUER,
     });
 
@@ -36,7 +42,7 @@ export async function verifyGithubActionsOidcToken(token) {
       String(payload.repository_id) === GITHUB_REPOSITORY_ID &&
       String(payload.repository_owner_id) === GITHUB_REPOSITORY_OWNER_ID &&
       payload.ref === PRODUCTION_REF &&
-      payload.workflow_ref === EMAIL_OUTBOX_WORKFLOW_REF &&
+      payload.workflow_ref === workflowRef &&
       ALLOWED_EVENTS.has(payload.event_name)
     );
   } catch {

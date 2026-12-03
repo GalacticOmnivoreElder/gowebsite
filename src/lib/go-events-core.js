@@ -138,9 +138,62 @@ export function normalizeCalendarEvent(event = {}, { source = "public", timezone
 }
 
 export function getEventTimestamp(event) {
-  const value = event?.start?.dateTime || event?.start?.date;
+  const value = typeof event?.start === "string"
+    ? event.start
+    : event?.start?.dateTime || event?.start?.date;
   const timestamp = value ? new Date(value).getTime() : Number.POSITIVE_INFINITY;
   return Number.isFinite(timestamp) ? timestamp : Number.POSITIVE_INFINITY;
+}
+
+export function getZonedDayWindow(value = new Date(), timezone = "Europe/Skopje") {
+  const now = value instanceof Date ? value : new Date(value);
+  if (!Number.isFinite(now.getTime())) throw new RangeError("A valid date is required.");
+
+  const formatter = new Intl.DateTimeFormat("en-GB", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
+  const localParts = (date) => Object.fromEntries(
+    formatter.formatToParts(date)
+      .filter((part) => part.type !== "literal")
+      .map((part) => [part.type, Number(part.value)])
+  );
+  const toUtc = (parts) => {
+    const target = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour || 0, parts.minute || 0, parts.second || 0);
+    let candidate = target;
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const actual = localParts(new Date(candidate));
+      const represented = Date.UTC(actual.year, actual.month - 1, actual.day, actual.hour || 0, actual.minute || 0, actual.second || 0);
+      const corrected = target - (represented - candidate);
+      if (corrected === candidate) break;
+      candidate = corrected;
+    }
+    return new Date(candidate);
+  };
+
+  const today = localParts(now);
+  const startParts = { ...today, hour: 0, minute: 0, second: 0 };
+  const tomorrow = new Date(Date.UTC(today.year, today.month - 1, today.day + 1));
+  const endParts = {
+    year: tomorrow.getUTCFullYear(),
+    month: tomorrow.getUTCMonth() + 1,
+    day: tomorrow.getUTCDate(),
+    hour: 0,
+    minute: 0,
+    second: 0,
+  };
+
+  return {
+    start: toUtc(startParts),
+    end: toUtc(endParts),
+    dateKey: `${today.year}-${String(today.month).padStart(2, "0")}-${String(today.day).padStart(2, "0")}`,
+  };
 }
 
 export function getUniqueEventSeries(events = []) {

@@ -6,6 +6,7 @@ import {
   getEventTimestamp,
   getVideoJoinUrl,
   normalizeCalendarEvent,
+  getZonedDayWindow,
 } from "@/lib/go-events-core";
 import { normalizePemPrivateKey } from "@/lib/pem-private-key";
 
@@ -213,8 +214,49 @@ function sourceEntries() {
 }
 
 export async function getUpcomingGoEvents({ now = new Date() } = {}) {
-  const timeMin = now.toISOString();
-  const timeMax = new Date(now.getTime() + EVENT_WINDOW_MS).toISOString();
+  const window = {
+    start: now,
+    end: new Date(now.getTime() + EVENT_WINDOW_MS),
+  };
+  const events = await getCalendarEventsBetween(window.start, window.end);
+  const upcoming = events
+    .filter((event) => getEventTimestamp(event) >= now.getTime())
+    .sort((a, b) => getEventTimestamp(a) - getEventTimestamp(b));
+
+  return {
+    events: upcoming,
+    nextEvent: upcoming[0] || null,
+    timezone: TIMEZONE,
+    configured: true,
+    fetchedAt: new Date().toISOString(),
+  };
+}
+
+export async function getGoEventsForToday({ now = new Date() } = {}) {
+  const window = getZonedDayWindow(now, TIMEZONE);
+  const events = await getCalendarEventsBetween(window.start, window.end);
+  const nowMs = now.getTime();
+  const todayEvents = events
+    .filter((event) => {
+      if (event.allDay || event.status === "cancelled") return false;
+      const start = new Date(event.start).getTime();
+      const end = new Date(event.end).getTime();
+      return Number.isFinite(start) && Number.isFinite(end) && start < window.end.getTime() && end > nowMs;
+    })
+    .sort((a, b) => getEventTimestamp(a) - getEventTimestamp(b));
+
+  return {
+    events: todayEvents,
+    timezone: TIMEZONE,
+    day: window.dateKey,
+    configured: true,
+    fetchedAt: new Date().toISOString(),
+  };
+}
+
+async function getCalendarEventsBetween(start, end) {
+  const timeMin = start.toISOString();
+  const timeMax = end.toISOString();
   const sourceResults = await Promise.all(
     sourceEntries().map(async ({ id, source }) => ({
       source,
@@ -231,17 +273,22 @@ export async function getUpcomingGoEvents({ now = new Date() } = {}) {
     }
   }
 
-  const events = [...byId.values()]
-    .filter((event) => getEventTimestamp(event) >= now.getTime())
-    .sort((a, b) => getEventTimestamp(a) - getEventTimestamp(b));
+  return [...byId.values()];
+}
 
-  return {
-    events,
-    nextEvent: events[0] || null,
-    timezone: TIMEZONE,
-    configured: true,
-    fetchedAt: new Date().toISOString(),
-  };
+export async function getGoEventForPage(eventId) {
+  if (typeof eventId !== "string" || !/^[a-zA-Z0-9_-]{1,200}$/.test(eventId)) return null;
+
+  for (const { id, source } of sourceEntries()) {
+    try {
+      const event = await fetchCalendarEvent(id, source, eventId);
+      return normalizeCalendarEvent(event, { source, timezone: TIMEZONE });
+    } catch (error) {
+      if (error?.status !== 404) throw error;
+    }
+  }
+
+  return null;
 }
 
 export async function getCalendarEventForJoin(eventId) {

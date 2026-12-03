@@ -22,7 +22,7 @@ import {
   Video,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { auth } from "@/firebase";
 import MobxStore from "@/mobx";
@@ -333,6 +333,7 @@ function EventsPage() {
   const [joinError, setJoinError] = useState("");
   const [activeMonth, setActiveMonth] = useState(() => new Date());
   const [activeDate, setActiveDate] = useState("");
+  const openedDeepLink = useRef(false);
 
   const isMember = !MobxStore.isUserAnonymous && MobxStore.hasActiveSubscription;
 
@@ -340,7 +341,11 @@ function EventsPage() {
     let active = true;
     async function loadEvents() {
       try {
-        const response = await fetch("/api/go-events", { cache: "no-store" });
+        const eventId = new URLSearchParams(window.location.search).get("eventId");
+        const endpoint = eventId
+          ? `/api/go-events?eventId=${encodeURIComponent(eventId)}`
+          : "/api/go-events";
+        const response = await fetch(endpoint, { cache: "no-store" });
         const payload = await response.json().catch(() => ({}));
         if (!active) return;
         if (!response.ok) {
@@ -358,6 +363,23 @@ function EventsPage() {
     loadEvents();
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (calendar.status !== "ready" || openedDeepLink.current) return;
+    openedDeepLink.current = true;
+    const eventId = new URLSearchParams(window.location.search).get("eventId");
+    if (!eventId) return;
+
+    const event = calendar.events.find((candidate) => candidate.id === eventId)
+      || (calendar.linkedEvent?.id === eventId ? calendar.linkedEvent : null);
+    if (!event) return;
+
+    const key = dateKey(event.start, event.allDay);
+    const [year, month] = key.split("-").map(Number);
+    if (year && month) setActiveMonth(new Date(year, month - 1, 1));
+    setActiveDate(key);
+    setSelectedEvent(event);
+  }, [calendar.events, calendar.linkedEvent, calendar.status]);
 
   const eventsByDate = useMemo(() => {
     const grouped = new Map();
