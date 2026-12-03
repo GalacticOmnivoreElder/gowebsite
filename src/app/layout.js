@@ -1,5 +1,6 @@
 import "../globals.css";
 import { headers } from "next/headers";
+import { ExpeditionLauncher } from "@/components/expedition/Controls";
 import ReusableLayout from "@/reusable-ui/ReusableLayout";
 import {
   DEFAULT_DESCRIPTION,
@@ -123,7 +124,7 @@ export default async function RootLayout({ children }) {
         />
         <ThemeProviderWrapper>
           <AnalyticsProvider nonce={nonce}>
-            <GoJourney /><ReusableLayout>{children}</ReusableLayout>
+            {process.env.NODE_ENV === "development" && <ExpeditionLauncher />}<GoJourney /><ReusableLayout>{children}</ReusableLayout>
             <Toaster />
             <CookieConsent />
           </AnalyticsProvider>

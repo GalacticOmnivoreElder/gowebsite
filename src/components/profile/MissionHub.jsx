@@ -1,4 +1,5 @@
 "use client";
+import { ExpeditionProgress } from "@/components/expedition/Journey";
 import StarterAchievements from "./StarterAchievements";
 import { PassportStamps } from "@/components/community/PassportStamps";
 import SkillEvidencePanel from "@/components/profile/SkillEvidencePanel";
@@ -748,6 +749,7 @@ export default function MissionHub({
             </p>
           </MissionPanel>
 
+          {process.env.NODE_ENV === "development" && isOwner && <ExpeditionProgress />}
           <MissionPanel title="Profile completeness" eyebrow="Setup progress" icon={Target}>
             <div className="flex items-end justify-between gap-3">
               <span className="text-3xl font-semibold">{model.completion}%</span>

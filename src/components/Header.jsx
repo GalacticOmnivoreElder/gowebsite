@@ -31,6 +31,7 @@ import {
 import MobxStore from "@/mobx";
 import { UserNav } from "@/reusable-ui/ReusableProfileMenu";
 import { trackEvent } from "@/lib/analytics/client";
+import { ExpeditionToggle } from "@/components/expedition/Controls";
 import logoImg from "../assets/logo.png";
 
 const Header = observer(() => {
@@ -149,6 +150,7 @@ const Header = observer(() => {
                   </NavigationMenuTrigger>
                   <NavigationMenuContent>
                     <ul className="grid w-[min(24rem,calc(100vw-2rem))] gap-1 p-3">
+                      {process.env.NODE_ENV === "development" && <li><ExpeditionToggle /></li>}
                       {learningNavigation.map((item) => {
                         const active = isLearningItemActive(item);
                         return (
@@ -295,6 +297,7 @@ const Header = observer(() => {
               </Button>
             )}
 
+            {process.env.NODE_ENV === "development" && <ExpeditionToggle />}
             <Accordion type="single" collapsible className="w-full">
               <AccordionItem value="learn" className="border-0">
                 <AccordionTrigger
