@@ -23,3 +23,30 @@
 .replies{border:0;padding:0}.replies label{display:flex;gap:12px;align-items:center;color:#e1f3ee;border:1px solid #405564;padding:12px;border-radius:6px;margin:8px 0;cursor:pointer}.replies input{width:18px;height:18px}.replies label:has(:checked){border-color:#90e6d0;background:#203c41}
 .chart{margin:24px 0}.chart summary{cursor:pointer}.outgoing{overflow:hidden;padding:14px 0}.outgoing:after{content:"";display:block;height:2px;background:linear-gradient(90deg,transparent,#a3f3d8,transparent);animation:scan .9s linear}.destination{padding:18px;border:1px solid #507c79;background:radial-gradient(at top right,#24464a,#10202a 70%);border-radius:8px;animation:chartIn .45s ease-out}.destination h2{font-size:1.65rem;margin:8px 0}.destination a{display:inline-block;margin:15px 14px 0 0}.destination small{color:#a8ecd9}
 @media(prefers-reduced-motion:reduce){.outgoing:after{animation:none}}
+.orbitLink{display:inline-block;margin:12px 0;padding:10px 16px;border:1px solid #558388;border-radius:8px;color:#a8ecd9}
+.bridge{background:linear-gradient(90deg,rgba(3,9,16,.6),rgba(3,9,16,.25)),url('/images/expedition-cockpit.png') center center/cover fixed no-repeat,#080e18}
+.instrument{background:linear-gradient(145deg,rgba(18,36,46,.95),rgba(6,17,27,.94));backdrop-filter:blur(12px);border:1px solid #587784;box-shadow:0 25px 100px #000c,0 0 40px #42b9c322}
+.bridge header{background:#081722c9;padding-left:16px;padding-right:16px}
+@media(max-width:760px){.bridge{background-position:40% center;background-attachment:scroll}.instrument{margin-top:25vh}}
+/* Communications console */
+.bridge{padding:0 0 8vh;background:linear-gradient(180deg,#02080b50,#02080baa),url('/images/expedition-cockpit.png') center/cover fixed;color:#c2f5e5}
+.bridge header{padding:12px 3vw;border:0;background:#050d14de;font:12px ui-monospace,monospace;letter-spacing:.12em}
+.instrument{position:relative;width:min(740px,94vw);max-width:none;margin:10vh auto 0;padding:clamp(18px,3vw,32px);border:10px ridge #34484a;border-radius:5px;background:repeating-linear-gradient(0deg,#071617 0 2px,#0a2020 3px 4px);box-shadow:0 0 0 5px #111c20,0 25px 100px #000, inset 0 0 55px #000;backdrop-filter:none;font-family:ui-monospace,monospace}
+.instrument:before{content:"COMMUNICATIONS / LONG RANGE";display:block;color:#779d97;font-size:10px;letter-spacing:.2em;border-bottom:1px solid #42625e;padding-bottom:8px}
+.identity{margin:10px 0;padding-bottom:8px;font-size:12px}
+.contact{padding:4px 0;background:none}.contact img{width:48px;filter:sepia(1) hue-rotate(95deg);border:0}.contact h1{font-size:clamp(1.4rem,3vw,2rem);letter-spacing:.01em;margin:5px 0;text-transform:uppercase}.contact .kicker{font-size:10px}
+.transcript{border:1px solid #375950;background:#020f10;color:#9ef8c9;margin:8px 0;padding:10px;font-size:14px}
+.instrument p{font-size:13px}.scope{margin-top:10px;border-radius:0;padding:4px}.scope svg{max-height:150px}
+.instrument label{margin-top:10px}.instrument input{height:32px}.instrument button{border:2px outset #5e8176;border-radius:2px;background:#294e45;color:#d3ffe9;margin-top:8px;text-transform:uppercase;letter-spacing:.08em;font-size:12px}.instrument button:active{border-style:inset}
+@media(max-width:760px){.instrument{margin:18vh auto 0}.bridge{background-position:center top}.contact h1{font-size:1.4rem}}
+.bridge{background:linear-gradient(#010a1790,#010a17a0),url('/images/expedition-cockpit-v2.png') center/cover fixed no-repeat #020814;color:#b6f7ff}
+.bridge header{background:transparent;border-bottom:1px solid #1aa8c75c;color:#87e8fa}
+.instrument{width:min(640px,75vw);margin:5vh auto 0;background:linear-gradient(120deg,#021824ce,#07304499);border:1px solid #25b9d887;border-radius:0;box-shadow:0 0 30px #04c4f126,inset 0 0 50px #00c6ef10;backdrop-filter:blur(3px);color:#b3f7ff}
+.instrument:before{color:#69dced;border-color:#2996a68c}
+.contact h1{font-size:clamp(1.4rem,2.4vw,2.2rem);color:#b2faff;text-shadow:0 0 12px #12cbea}
+.identity,.identity small,.kicker,.instrument label,.instrument output{color:#77dcec}
+.transcript{background:#032330a8;border:1px solid #21b9da69;color:#c1faff}
+.scope{background-color:#031421aa;border:1px solid #22b8d580;background-image:linear-gradient(#1aaac028 1px,transparent 1px),linear-gradient(90deg,#1aaac028 1px,transparent 1px)}
+.instrument button{background:#083e4baa;border:1px solid #40c8df;color:#c6faff;box-shadow:0 0 10px #00b7d42a}
+.instrument button:hover{background:#116075}
+@media(max-width:760px){.bridge{background-position:center;background-attachment:scroll}.instrument{width:calc(100% - 28px);margin:10vh auto 0}}
