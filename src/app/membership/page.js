@@ -8,7 +8,6 @@ import { createMetadata } from "@/lib/seo";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { getMentorApplicationState } from "@/lib/product-settings";
 import { getProductConfig } from "@/lib/product-config";
-import { MentorApplicationButton } from "@/components/pricing/MentorApplicationButton";
 import { GO_INTENTS, validGoIntent } from "@/lib/go-intents";
 
 export const dynamic = "force-dynamic";
@@ -53,7 +52,7 @@ const intentContext = {
   },
 };
 
-async function MembershipPlans({ checkoutEnabled, mentorCheckoutEnabled }) {
+async function MembershipPlans({ checkoutEnabled, mentorCheckoutEnabled, applicationsOpen }) {
   const counts = { free: 0, member: 0, mentor: 0, company: 0 };
   try {
     const snapshot = await adminDb.collection("users")
@@ -70,10 +69,10 @@ async function MembershipPlans({ checkoutEnabled, mentorCheckoutEnabled }) {
     }
   } catch (error) {
     console.error("Could not load membership counts", error);
-    return <PricingDisplay checkoutEnabled={checkoutEnabled} mentorCheckoutEnabled={mentorCheckoutEnabled} />;
+    return <PricingDisplay checkoutEnabled={checkoutEnabled} mentorCheckoutEnabled={mentorCheckoutEnabled} applicationsOpen={applicationsOpen} />;
   }
 
-  return <PricingDisplay checkoutEnabled={checkoutEnabled} mentorCheckoutEnabled={mentorCheckoutEnabled} counts={counts} />;
+  return <PricingDisplay checkoutEnabled={checkoutEnabled} mentorCheckoutEnabled={mentorCheckoutEnabled} applicationsOpen={applicationsOpen} counts={counts} />;
 }
 
 export default async function MembershipPage({ searchParams }) {
@@ -120,14 +119,7 @@ export default async function MembershipPage({ searchParams }) {
             </Alert>
           )}
           <div id="paid-plans" className="scroll-mt-24">
-            <Suspense fallback={<PricingDisplay checkoutEnabled={membershipCheckoutEnabled} mentorCheckoutEnabled={mentorCheckoutEnabled} />}><MembershipPlans checkoutEnabled={membershipCheckoutEnabled} mentorCheckoutEnabled={mentorCheckoutEnabled} /></Suspense>
-          </div>
-          <div className="mt-10">
-            <div className="rounded-xl border bg-card/50 p-6">
-              <h2 className="text-xl font-semibold">Apply to become a mentor</h2>
-              <p className="mt-2 text-sm text-muted-foreground">Mentor participation requires a separate application, interview and GO approval.</p>
-              <div className="mt-5"><MentorApplicationButton applicationsOpen={mentorApplicationState.open} /></div>
-            </div>
+            <Suspense fallback={<PricingDisplay checkoutEnabled={membershipCheckoutEnabled} mentorCheckoutEnabled={mentorCheckoutEnabled} applicationsOpen={mentorApplicationState.open} />}><MembershipPlans checkoutEnabled={membershipCheckoutEnabled} mentorCheckoutEnabled={mentorCheckoutEnabled} applicationsOpen={mentorApplicationState.open} /></Suspense>
           </div>
           <p className="mt-6 text-sm text-muted-foreground">Membership covers the digital and community access described above. Mentorship, consulting, custom production and mentor earning arrangements are separate GO programmes or services.</p>
         </section>

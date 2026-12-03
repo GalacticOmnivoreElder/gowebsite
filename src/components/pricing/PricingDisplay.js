@@ -14,6 +14,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import SubscribeButton from "@/components/ui/SubscribeButton";
+import { MentorApplicationButton } from "@/components/pricing/MentorApplicationButton";
 import MobxStore from "@/mobx";
 import { auth } from "@/firebase";
 import { parseCheckoutPlanKey } from "@/lib/checkout-navigation";
@@ -85,7 +86,7 @@ const formatPendingDate = (value) => {
   return new Intl.DateTimeFormat("en", { dateStyle: "long" }).format(date);
 };
 
-export const PricingDisplay = observer(({ checkoutEnabled = false, mentorCheckoutEnabled = false, counts = null }) => {
+export const PricingDisplay = observer(({ checkoutEnabled = false, mentorCheckoutEnabled = false, applicationsOpen = false, counts = null }) => {
   const [interval, setInterval] = useState("monthly");
   const resumedCheckout = useRef(false);
   const user = MobxStore.user;
@@ -484,6 +485,7 @@ export const PricingDisplay = observer(({ checkoutEnabled = false, mentorCheckou
                   <div className="mt-5 rounded-md border border-primary/30 bg-primary/5 p-4">
                     <p className="text-sm font-semibold">Interview and verification required</p>
                     <p className="mt-2 text-sm text-muted-foreground">{plan.verificationNotice}</p>
+                    {applicationsOpen && <div className="mt-4"><MentorApplicationButton applicationsOpen={applicationsOpen} /></div>}
                   </div>
                 )}
               </CardContent>
