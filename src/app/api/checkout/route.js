@@ -15,7 +15,7 @@ export async function POST(request) {
   catch (error) {
     console.error('whop_checkout_failed', { code: error.code || 'checkout_failed', providerStatus: error.providerStatus, fields: error.fields });
     return Response.json({ code: error.code || 'checkout_failed', error: error.code === 'active_membership'
-      ? 'Manage your existing membership in Billing before starting another subscription.'
+      ? 'An existing subscription may still renew. Check its status in Billing before starting another membership.'
       : error.code === 'checkout_payment_pending'
       ? 'Your previous payment is still being processed. Please wait for confirmation before choosing another plan.'
       : error.code === 'pending_checkout_recovery'

@@ -28,6 +28,7 @@ const SubscribeButton = observer(
   }) => {
     const [loading, setLoading] = useState(false);
     const [checkoutError, setCheckoutError] = useState("");
+    const [showBillingLink, setShowBillingLink] = useState(false);
     const [mounted, setMounted] = useState(false);
     const router = useRouter();
     const canChoosePlan = canChooseMembershipPlan({
@@ -78,6 +79,7 @@ const SubscribeButton = observer(
     const handleSubscribe = async () => {
       if (!mounted) return;
       setCheckoutError("");
+      setShowBillingLink(false);
 
       trackEvent("membership_tier_selected", {
         membership_tier: tier,
@@ -157,6 +159,7 @@ const SubscribeButton = observer(
 
         const data = await response.json();
         if (!response.ok || !data.url) {
+          setShowBillingLink(data.code === "active_membership");
           throw new Error(data.error || "Failed to create checkout session");
         }
 
@@ -208,7 +211,7 @@ const SubscribeButton = observer(
       >
         {loading ? "Opening membership..." : children || "Review membership"}
       </Button>
-      {checkoutError && <p role="alert" className="mt-2 text-sm text-destructive">{checkoutError}</p>}
+      {checkoutError && <p role="alert" className="mt-2 text-sm text-destructive">{checkoutError}{showBillingLink && <> <a className="underline" href="/billing">Open billing</a>.</>}</p>}
       </>
     );
   }

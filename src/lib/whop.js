@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { adminDb } from '@/lib/firebase-admin';
 import { enqueueDiscordSync } from '@/lib/discord';
 import { accessDate, resolveMembershipRecord } from '@/lib/membership-access.mjs';
+import { getPolarSubscription } from '@/lib/polar';
 import { WHOP_API_VERSION, whopConfig, configuredPlan, validateWhopVariant,
   trustedWhopUrl, paymentEvidence, deriveWhopMembership, whopError } from '@/lib/whop-model.mjs';
 
@@ -74,8 +75,21 @@ export async function createWhopCheckout(user, tier, interval) {
     const latest = (await userRef.get()).data() || {};
     // Also block unresolved renewing records: expired local state is not proof
     // that the processor stopped charging an existing subscription.
+    let unresolvedPolar = latest.subscriptionId && latest.willRenew !== false &&
+      !['revoked', 'refunded', 'unpaid'].includes(latest.subscriptionStatus);
+    if (unresolvedPolar && !resolveMembershipRecord(latest).active) {
+      try {
+        const subscription = await getPolarSubscription(latest.subscriptionId);
+        const end = accessDate(subscription.current_period_end);
+        if (['canceled', 'revoked'].includes(subscription.status) && end && end <= new Date()) {
+          unresolvedPolar = false;
+        }
+      } catch (error) {
+        console.error('Could not verify legacy subscription status', { status: error.status });
+      }
+    }
     if (resolveMembershipRecord(latest).active ||
-        (latest.subscriptionId && latest.willRenew !== false && !['revoked', 'refunded', 'unpaid'].includes(latest.subscriptionStatus)) ||
+        unresolvedPolar ||
         (latest.whopMembership && !['canceled', 'expired'].includes(latest.whopMembership.status))) {
       throw whopError('active_membership', 409);
     }

@@ -1,21 +1,11 @@
-import { GoJourney } from "@/components/GoJourney";
+import { Suspense } from "react";
+import { adminDb } from "@/lib/firebase-admin";
+import { getEffectiveMembership } from "@/lib/auth-utils";
 import Link from "next/link";
-import {
-  Briefcase,
-  Check,
-  CreditCard,
-  Users,
-  RefreshCw,
-  ShieldCheck,
-  User,
-} from "lucide-react";
 import { PricingDisplay } from "@/components/pricing/PricingDisplay";
 import { Button } from "@/components/ui/button";
-import { LandingTestimonials } from "@/components/landing/LandingTestimonials";
 import { createMetadata } from "@/lib/seo";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { getMentorApplicationState } from "@/lib/product-settings";
 import { getProductConfig } from "@/lib/product-config";
 import { MentorApplicationButton } from "@/components/pricing/MentorApplicationButton";
@@ -29,33 +19,6 @@ export const metadata = createMetadata({
     "Review GO Community, GO Mentor, and GO Business membership access, pricing, billing, and programme routes.",
   path: "/membership",
 });
-
-const checkoutNotes = [
-  {
-    icon: ShieldCheck,
-    title: "Clear subscription access",
-    description: "Each plan describes the digital and community access attached to the subscription.",
-  },
-  {
-    icon: RefreshCw,
-    title: "Billing status",
-    description: "Existing subscribers can review their current status and billing details from Billing.",
-  },
-  {
-    icon: CreditCard,
-    title: "One account",
-    description: "Your membership is linked directly to your GO profile.",
-  },
-];
-
-const accessRows = [
-  ["Public learning, FAQ, and project browsing", "Yes", "Yes", "Yes"],
-  ["Structured mentorship programme", "Separate application; not a subscription benefit", "Separate application; not a subscription benefit", "Separate application; not a subscription benefit"],
-  ["Apply to projects", "Selected public briefs", "Per-project rules", "Per-project rules"],
-  ["Own unreleased creator projects", "—", "1 at a time", "Unlimited, subject to review"],
-  ["Create hiring briefs", "—", "—", "Within capacity"],
-  ["GO project workspace and publishing tools", "—", "Included", "Included"],
-];
 
 const intentContext = {
   mentorship: {
@@ -90,6 +53,29 @@ const intentContext = {
   },
 };
 
+async function MembershipPlans({ checkoutEnabled, mentorCheckoutEnabled }) {
+  const counts = { free: 0, member: 0, mentor: 0, company: 0 };
+  try {
+    const snapshot = await adminDb.collection("users")
+      .select("activeMember", "membershipTier", "subscriptionStatus", "subscriptionEndsAt", "subscriptionId", "whopMembership", "manualMembership")
+      .get();
+    const now = new Date();
+    for (const user of snapshot.docs) {
+      const membership = getEffectiveMembership(user.data(), { now });
+      const tier = membership.activeMember ? membership.membershipTier : "free";
+      if (!Object.hasOwn(counts, tier)) {
+        throw new Error("An active membership has an unrecognized tier");
+      }
+      counts[tier] += 1;
+    }
+  } catch (error) {
+    console.error("Could not load membership counts", error);
+    return <PricingDisplay checkoutEnabled={checkoutEnabled} mentorCheckoutEnabled={mentorCheckoutEnabled} />;
+  }
+
+  return <PricingDisplay checkoutEnabled={checkoutEnabled} mentorCheckoutEnabled={mentorCheckoutEnabled} counts={counts} />;
+}
+
 export default async function MembershipPage({ searchParams }) {
   const params = await searchParams;
   const creatorMembershipRequired = params?.reason === "creator";
@@ -97,41 +83,6 @@ export default async function MembershipPage({ searchParams }) {
   const selectedPath = selectedIntent ? intentContext[selectedIntent] : null;
   const { membershipCheckoutEnabled, mentorCheckoutEnabled } = getProductConfig();
   const mentorApplicationState = await getMentorApplicationState();
-
-  const membershipCategories = [
-    {
-      id: "public-free",
-      title: "Public / Free",
-      icon: User,
-      description: "Start with a GO account and the public platform routes.",
-      benefits: ["Create a GameDev Passport profile", "Browse public projects and resources", "Explore public learning and community routes"],
-      footer: <Button asChild variant="outline" className="w-full"><Link href="/signup">Create account</Link></Button>,
-    },
-    {
-      id: "community",
-      title: "GO Community",
-      icon: User,
-      description: "Individual creator access with the current Community membership.",
-      benefits: ["One creator project at a time; GO release approval unlocks the next", "Project workspace and publication workflow tools", "Apply to open community projects", "Eligible courses, video bundles, member resources, and approved asset packs", "Contribute asset packs when community submissions are enabled"],
-      footer: <Button asChild variant="outline" className="w-full"><Link href="#paid-plans">See current pricing</Link></Button>,
-    },
-    {
-      id: "mentor-programme",
-      title: "GO Mentor programme",
-      icon: Users,
-      description: "GO Mentor is a paid membership; participating as a mentor also requires a separate application and review.",
-      benefits: ["Submit an application for GO review", "Complete an interview and verification process if invited", "Public profile publication is subject to approval", "Any future activity is governed by separate GO terms"],
-      footer: <MentorApplicationButton applicationsOpen={mentorApplicationState.open} />,
-    },
-    {
-      id: "business",
-      title: "GO Business",
-      icon: Briefcase,
-      description: "Project creation and team management for studios and project owners.",
-      benefits: ["Everything included in GO Community", "Unlimited projects, subject to GO review", "Review applicants and manage project teams"],
-      footer: <Button asChild variant="outline" className="w-full"><Link href="#paid-plans">See current pricing</Link></Button>,
-    },
-  ];
 
   return (
     <div className="min-w-0 overflow-x-hidden bg-background text-foreground">
@@ -142,12 +93,10 @@ export default async function MembershipPage({ searchParams }) {
               Galactic Omnivore Membership
             </p>
             <h1 className="max-w-3xl break-words text-4xl font-bold md:text-5xl">
-              Public access, memberships, and a separate mentor programme
+              Find your place in the GO community
             </h1>
             <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
-              Start with public access, choose a membership for the digital and
-              community access that fits, or apply separately to the mentor
-              programme.
+              Choose the membership that fits your creative goals. Start with a free account or unlock more with a paid plan.
             </p>
           </div>
         </section>
@@ -163,68 +112,25 @@ export default async function MembershipPage({ searchParams }) {
           </section>
         )}
 
-        <GoJourney membership />
-        <section id="plans" className="container mx-auto px-4 py-10 md:py-14">
+        <section id="plans" className="container mx-auto max-w-7xl px-4 py-8 md:py-12">
           {creatorMembershipRequired && (
-            <Alert className="mx-auto mb-8 max-w-5xl">
-              <Briefcase className="h-4 w-4" />
+            <Alert className="mb-8">
               <AlertTitle>Choose your project access</AlertTitle>
-              <AlertDescription>
-                Community includes one unreleased creator project. GO Business accounts can create unlimited projects, subject to GO review.
-              </AlertDescription>
+              <AlertDescription>Community includes one unreleased creator project. GO Business accounts can create unlimited projects, subject to GO review.</AlertDescription>
             </Alert>
           )}
-          <div className="mx-auto grid max-w-7xl gap-6 md:grid-cols-2 xl:grid-cols-4">
-            {membershipCategories.map(({ id, title, icon: Icon, description, benefits, badge, footer }) => (
-              <Card key={id} id={id} className="flex scroll-mt-24 flex-col">
-                <CardHeader>
-                  <div className="flex items-start justify-between gap-3"><Icon className="h-7 w-7 text-primary" />{badge && <Badge>{badge}</Badge>}</div>
-                  <CardTitle>{title}</CardTitle>
-                  <p className="text-sm text-muted-foreground">{description}</p>
-                </CardHeader>
-                <CardContent className="flex-1">
-                  <ul className="space-y-3">{benefits.map((benefit) => <li key={benefit} className="flex gap-2 text-sm"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span>{benefit}</span></li>)}</ul>
-                </CardContent>
-                <CardFooter>{footer}</CardFooter>
-              </Card>
-            ))}
+          <div id="paid-plans" className="scroll-mt-24">
+            <Suspense fallback={<PricingDisplay checkoutEnabled={membershipCheckoutEnabled} mentorCheckoutEnabled={mentorCheckoutEnabled} />}><MembershipPlans checkoutEnabled={membershipCheckoutEnabled} mentorCheckoutEnabled={mentorCheckoutEnabled} /></Suspense>
           </div>
-
-          <section className="mx-auto mt-14 max-w-7xl" aria-labelledby="access-overview-heading">
-            <h2 id="access-overview-heading" className="mb-3 text-2xl font-bold">Access at a glance</h2>
-            <p className="mb-5 max-w-3xl text-sm text-muted-foreground">Subscriptions provide only the digital and community access described below. Mentorship, consulting, custom production, and mentor earning arrangements are separate GO programmes or services and are not subscription benefits.</p>
-            <div className="overflow-x-auto rounded-xl border">
-              <table className="w-full min-w-[760px] text-left text-sm">
-                <caption className="sr-only">GO access by account type</caption>
-                <thead className="bg-muted/40"><tr><th scope="col" className="px-4 py-3 font-semibold">Capability</th><th scope="col" className="px-4 py-3 font-semibold">Public / Free</th><th scope="col" className="px-4 py-3 font-semibold">Community</th><th scope="col" className="px-4 py-3 font-semibold">Business</th></tr></thead>
-                <tbody>{accessRows.map(([capability, free, community, business]) => <tr key={capability} className="border-t"><th scope="row" className="px-4 py-3 font-medium">{capability}</th><td className="px-4 py-3 text-muted-foreground">{free}</td><td className="px-4 py-3">{community}</td><td className="px-4 py-3">{business}</td></tr>)}</tbody>
-              </table>
+          <div className="mt-10">
+            <div className="rounded-xl border bg-card/50 p-6">
+              <h2 className="text-xl font-semibold">Apply to become a mentor</h2>
+              <p className="mt-2 text-sm text-muted-foreground">Mentor participation requires a separate application, interview and GO approval.</p>
+              <div className="mt-5"><MentorApplicationButton applicationsOpen={mentorApplicationState.open} /></div>
             </div>
-          </section>
-
-          <div id="paid-plans" className="scroll-mt-24 pt-14">
-            <h2 className="mb-7 text-center text-3xl font-bold">Membership plans and pricing</h2>
-            <PricingDisplay checkoutEnabled={membershipCheckoutEnabled} mentorCheckoutEnabled={mentorCheckoutEnabled} />
           </div>
+          <p className="mt-6 text-sm text-muted-foreground">Membership covers the digital and community access described above. Mentorship, consulting, custom production and mentor earning arrangements are separate GO programmes or services.</p>
         </section>
-
-        <section className="border-y bg-muted/20">
-          <div className="container mx-auto grid max-w-5xl grid-cols-1 gap-8 px-4 py-10 md:grid-cols-3">
-            {checkoutNotes.map(({ icon: Icon, title, description }) => (
-              <div key={title} className="flex items-start gap-4">
-                <Icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-                <div>
-                  <h2 className="font-semibold">{title}</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {description}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <LandingTestimonials />
 
         <section className="border-t">
           <div className="container mx-auto flex max-w-5xl flex-col gap-5 px-4 py-12 sm:flex-row sm:items-center sm:justify-between">

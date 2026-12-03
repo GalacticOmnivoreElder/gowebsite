@@ -35,6 +35,45 @@ const planIcons = {
 const formatPrice = (amount) =>
   new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(amount);
 
+function MembershipCount({ count, label }) {
+  const countRef = useRef(null);
+
+  useEffect(() => {
+    const element = countRef.current;
+    if (!element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let frame;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      const start = performance.now();
+      const animate = (now) => {
+        const progress = Math.min((now - start) / 900, 1);
+        const value = Math.round(count * (1 - (1 - progress) ** 3));
+        element.textContent = value.toLocaleString("en-US");
+        if (progress < 1) frame = requestAnimationFrame(animate);
+      };
+      element.textContent = "0";
+      frame = requestAnimationFrame(animate);
+    }, { threshold: 0.25 });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [count]);
+
+  return (
+    <span
+      ref={countRef}
+      aria-label={`${count.toLocaleString("en-US")} ${label}`}
+      className="absolute right-6 top-6 text-xl font-bold tabular-nums text-primary"
+    >
+      {count.toLocaleString("en-US")}
+    </span>
+  );
+}
+
 const formatPendingDate = (value) => {
   if (!value) return null;
   const date =
@@ -47,7 +86,7 @@ const formatPendingDate = (value) => {
   return new Intl.DateTimeFormat("en", { dateStyle: "long" }).format(date);
 };
 
-export const PricingDisplay = observer(({ checkoutEnabled = false, mentorCheckoutEnabled = false }) => {
+export const PricingDisplay = observer(({ checkoutEnabled = false, mentorCheckoutEnabled = false, counts = null }) => {
   const router = useRouter();
   const [interval, setInterval] = useState("monthly");
   const resumedCheckout = useRef(false);
@@ -78,6 +117,20 @@ export const PricingDisplay = observer(({ checkoutEnabled = false, mentorCheckou
       page_path:
         typeof window !== "undefined" ? window.location.pathname : "/membership",
     });
+  }, []);
+
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === "visible" && auth.currentUser) {
+        MobxStore.checkPermissions(true);
+      }
+    };
+    window.addEventListener("pageshow", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("pageshow", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, []);
 
   useEffect(() => {
@@ -161,12 +214,6 @@ export const PricingDisplay = observer(({ checkoutEnabled = false, mentorCheckou
   }, [authLoading, checkoutEnabled, mentorCheckoutEnabled, currentTier, hasActiveSubscription, isAnonymous, router, user]);
 
   const displayedPlans = MEMBERSHIP_PLANS;
-  const pricingGridClass =
-    displayedPlans.length === 1
-      ? "max-w-md grid-cols-1"
-      : displayedPlans.length === 2
-      ? "max-w-5xl grid-cols-1 md:grid-cols-2"
-      : "max-w-7xl grid-cols-1 md:grid-cols-2 lg:grid-cols-3";
 
   return (
     <div className="min-w-0 max-w-full space-y-8">
@@ -249,9 +296,36 @@ export const PricingDisplay = observer(({ checkoutEnabled = false, mentorCheckou
       )}
 
       <div
-        className={`mx-auto grid min-w-0 gap-6 ${pricingGridClass}`}
-        aria-label={`${displayedPlans.length} membership plan${displayedPlans.length === 1 ? "" : "s"}`}
+        className="mx-auto grid min-w-0 max-w-7xl grid-cols-1 gap-6 md:grid-cols-2"
+        aria-label="Membership plans"
       >
+        <Card id="public-free" className="relative flex min-w-0 flex-col">
+          {counts && <MembershipCount count={counts.free} label="free accounts" />}
+          <CardHeader className="space-y-5 px-4 pb-4 sm:px-6">
+            <div className="flex min-h-8 items-center gap-3">
+              <User className="h-6 w-6 text-primary" />
+              <span className="text-sm font-medium text-muted-foreground">For everyone</span>
+            </div>
+            <div>
+              <CardTitle className="text-2xl">Free</CardTitle>
+              <p className="mt-2 text-sm text-muted-foreground sm:min-h-12">Create a GameDev Passport and explore public projects, learning resources and community routes.</p>
+            </div>
+            <div className="min-h-24">
+              <span className="text-4xl font-bold">0</span>
+              <span className="ml-2 text-muted-foreground">MKD</span>
+            </div>
+          </CardHeader>
+          <CardFooter className="px-4 pb-5 pt-0 sm:px-6">
+            <Button asChild variant="outline" size="lg" className="w-full"><Link href="/signup">Create a free account</Link></Button>
+          </CardFooter>
+          <CardContent className="px-4 pt-2 sm:px-6">
+            <ul className="space-y-3">
+              {["Create a GameDev Passport profile", "Browse public projects and resources", "Explore public learning and community routes"].map((benefit) => (
+                <li key={benefit} className="flex items-start gap-3 text-sm"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span>{benefit}</span></li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
         {displayedPlans.map((plan) => {
           const Icon = planIcons[plan.id];
           const price = plan.pricing[interval];
@@ -276,8 +350,9 @@ export const PricingDisplay = observer(({ checkoutEnabled = false, mentorCheckou
                 isHighlighted ? "border-primary" : ""
               }`}
             >
+              {counts && <MembershipCount count={counts[plan.tier]} label={`active ${plan.name} members`} />}
               <CardHeader className="min-w-0 space-y-5 px-4 pb-4 sm:px-6">
-                <div className="flex min-h-8 flex-wrap items-center justify-between gap-3">
+                <div className="flex min-h-8 flex-wrap items-center justify-between gap-3 pr-16">
                   <div className="flex min-w-0 items-center gap-3">
                     <Icon className="h-6 w-6 text-primary" />
                     <span className="min-w-0 text-sm font-medium text-muted-foreground">
@@ -294,7 +369,7 @@ export const PricingDisplay = observer(({ checkoutEnabled = false, mentorCheckou
                     </Badge>
                   ) : (
                     plan.popular && (
-                      <Badge className="shrink-0">For individual creators</Badge>
+                      <Badge className="shrink-0">Popular</Badge>
                     )
                   )}
                 </div>
@@ -327,24 +402,7 @@ export const PricingDisplay = observer(({ checkoutEnabled = false, mentorCheckou
                 </div>
               </CardHeader>
 
-              <CardContent className="min-w-0 flex-1 px-4 pt-2 sm:px-6">
-                <ul className="space-y-3">
-                  {plan.benefits.map((benefit) => (
-                    <li key={benefit} className="flex items-start gap-3 text-sm">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                      <span className="min-w-0 break-words">{benefit}</span>
-                    </li>
-                  ))}
-                </ul>
-                {plan.verificationNotice && (
-                  <div className="mt-5 rounded-md border border-primary/30 bg-primary/5 p-4">
-                    <p className="text-sm font-semibold">Interview and verification required</p>
-                    <p className="mt-2 text-sm text-muted-foreground">{plan.verificationNotice}</p>
-                  </div>
-                )}
-              </CardContent>
-
-              <CardFooter className="min-w-0 flex-col items-stretch gap-3 px-4 pt-6 sm:px-6">
+              <CardFooter className="min-w-0 flex-col items-stretch gap-3 px-4 pb-5 pt-0 sm:px-6">
                 {pendingBusinessUpgrade && plan.tier === "company" ? (
                   <Button
                     variant="outline"
@@ -410,6 +468,25 @@ export const PricingDisplay = observer(({ checkoutEnabled = false, mentorCheckou
                   </SubscribeButton>
                 )}
               </CardFooter>
+
+              <CardContent className="min-w-0 flex-1 px-4 pt-2 sm:px-6">
+                <ul className="space-y-3">
+                  {plan.benefits.map((benefit) => (
+                    <li key={benefit} className="flex items-start gap-3 text-sm">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                      <span className="min-w-0 break-words">{benefit}</span>
+                    </li>
+                  ))}
+                </ul>
+                {plan.verificationNotice && (
+                  <div className="mt-5 rounded-md border border-primary/30 bg-primary/5 p-4">
+                    <p className="text-sm font-semibold">Interview and verification required</p>
+                    <p className="mt-2 text-sm text-muted-foreground">{plan.verificationNotice}</p>
+                  </div>
+                )}
+              </CardContent>
+
+
             </Card>
           );
         })}
