@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebase-admin";
-import * as admin from "firebase-admin";
+import { FieldValue } from "firebase-admin/firestore";
 import { getRequestUser } from "@/lib/auth-utils";
 import {
   APPLICATION_ACCESS_OPTIONS,
@@ -641,7 +641,7 @@ export async function PUT(request, { params }) {
 
     if (filteredUpdateData.budget !== undefined) {
       if (filteredUpdateData.budget === null || filteredUpdateData.budget === "") {
-        filteredUpdateData.budget = admin.firestore.FieldValue.delete();
+        filteredUpdateData.budget = FieldValue.delete();
       } else {
         const budget = Number(filteredUpdateData.budget);
         if (!Number.isFinite(budget) || budget < 0) {
@@ -949,7 +949,7 @@ export async function DELETE(request, { params }) {
 
       if (sourceProjectDoc.exists) {
         batch.update(sourceProjectRef, {
-          projectIds: admin.firestore.FieldValue.arrayRemove(id),
+          projectIds: FieldValue.arrayRemove(id),
           updatedAt: new Date(),
         });
       }
@@ -960,9 +960,9 @@ export async function DELETE(request, { params }) {
       batch.update(
         relatedUserRefs[index],
         {
-          ownerOfProjects: admin.firestore.FieldValue.arrayRemove(id),
-          adminOfProjects: admin.firestore.FieldValue.arrayRemove(id),
-          teamMemberOfProjects: admin.firestore.FieldValue.arrayRemove(id),
+          ownerOfProjects: FieldValue.arrayRemove(id),
+          adminOfProjects: FieldValue.arrayRemove(id),
+          teamMemberOfProjects: FieldValue.arrayRemove(id),
           updatedAt: new Date(),
         }
       );
@@ -1031,23 +1031,23 @@ async function syncUserProjectArrays(projectId, previousProject, nextProject) {
     const updates = { updatedAt: new Date() };
 
     if (previousOwner !== nextOwner && uid === previousOwner) {
-      updates.ownerOfProjects = admin.firestore.FieldValue.arrayRemove(projectId);
+      updates.ownerOfProjects = FieldValue.arrayRemove(projectId);
     }
     if (previousOwner !== nextOwner && uid === nextOwner) {
-      updates.ownerOfProjects = admin.firestore.FieldValue.arrayUnion(projectId);
+      updates.ownerOfProjects = FieldValue.arrayUnion(projectId);
     }
 
     if (!previousAdmins.has(uid) && nextAdmins.has(uid)) {
-      updates.adminOfProjects = admin.firestore.FieldValue.arrayUnion(projectId);
+      updates.adminOfProjects = FieldValue.arrayUnion(projectId);
     }
     if (previousAdmins.has(uid) && !nextAdmins.has(uid)) {
-      updates.adminOfProjects = admin.firestore.FieldValue.arrayRemove(projectId);
+      updates.adminOfProjects = FieldValue.arrayRemove(projectId);
     }
     if (!previousTeamMembers.has(uid) && nextTeamMembers.has(uid)) {
-      updates.teamMemberOfProjects = admin.firestore.FieldValue.arrayUnion(projectId);
+      updates.teamMemberOfProjects = FieldValue.arrayUnion(projectId);
     }
     if (previousTeamMembers.has(uid) && !nextTeamMembers.has(uid)) {
-      updates.teamMemberOfProjects = admin.firestore.FieldValue.arrayRemove(projectId);
+      updates.teamMemberOfProjects = FieldValue.arrayRemove(projectId);
     }
 
     if (Object.keys(updates).length > 1) {

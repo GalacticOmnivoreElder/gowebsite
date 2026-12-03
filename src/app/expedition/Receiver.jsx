@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Reply from "./Reply";
 import { useJourney } from "@/components/expedition/Journey";
@@ -13,6 +13,9 @@ function wave(frequency, phase) {
 }
 
 export default function Receiver() {
+  const audioRef = useRef(null);
+  const audioTimer = useRef(null);
+  const [muted, setMuted] = useState(false);
   const [visitor, setVisitor] = useState(null);
   const [name, setName] = useState("");
   const [editing, setEditing] = useState(false);
@@ -28,6 +31,16 @@ export default function Receiver() {
     localStorage.setItem("go.receiver.id", number);
     setVisitor({ number: Number(number), name: localStorage.getItem("go.receiver.name") || "" });
   }, []);
+  useEffect(() => () => clearTimeout(audioTimer.current), []);
+  function tune(value) {
+    (captured ? setPhase : setFrequency)(value);
+    const audio = audioRef.current;
+    if (!audio || muted) return;
+    audio.volume = 0.45;
+    audio.play().catch(() => {});
+    clearTimeout(audioTimer.current);
+    audioTimer.current = setTimeout(() => { audio.pause(); audio.currentTime = 0; }, 500);
+  }
   const seed = visitor?.number || 0;
   const carrier = 75 + seed % 17;
   const offset = 3 + Math.floor(seed / 17) % 10;
@@ -43,6 +56,7 @@ export default function Receiver() {
       setEditing(false);
       setReplay(true);
     }} disabled={!state || busy}>Reset experience</button><Link href="/classic">GO Classic ↗</Link></div></header>
+    <audio ref={audioRef} src="/audio/expedition-tuning.mp4" loop preload="none" />
     <section className={s.instrument}>
       <div className={s.identity}><span className={s.lamp}/> <strong>{callsign || "Connecting…"}</strong>
         <small>{state?.uid ? "Crew member" : "Guest pilot"}</small>
@@ -72,7 +86,8 @@ export default function Receiver() {
         </div>
         <div className={s.meter} aria-hidden="true"><i style={{width:quality+"%"}}/></div>
         <label htmlFor="tuner">{captured ? "Pulse phase" : "Receiver frequency"} · {captured ? phase * 22.5 + "°" : frequency + " MHz"}</label>
-        <input id="tuner" type="range" min={captured ? 0 : 60} max={captured ? 15 : 96} step="1" value={captured ? phase : frequency} onChange={e => (captured ? setPhase : setFrequency)(Number(e.target.value))}/>
+        <input id="tuner" type="range" min={captured ? 0 : 60} max={captured ? 15 : 96} step="1" value={captured ? phase : frequency} onChange={e => tune(Number(e.target.value))}/>
+        <button type="button" aria-pressed={muted} onClick={() => { setMuted(!muted); if (!muted && audioRef.current) { clearTimeout(audioTimer.current); audioRef.current.pause(); audioRef.current.currentTime = 0; } }}>{muted ? "Enable tuning sound" : "Mute tuning sound"}</button>
         <p role="status">{distance === 0 ? (captured ? "Pulses synchronized. Ready to log." : "Carrier isolated. Ready to capture.") : captured ? "Match the pulse timing. Watch the alignment meter." : "Sweep the band. Match the number of amber peaks."}</p>
         <button disabled={distance !== 0 || busy || !state || !visitor} onClick={async () => {
           if (!captured) { setCaptured(true); return; }

@@ -136,14 +136,10 @@ function loadRoute({ seed = {}, user = null } = {}) {
         ...projectUtils,
         Date: FixedDate,
         NextResponse,
-        admin: {
-          firestore: {
-            FieldValue: {
-              arrayRemove: (...values) => ({ op: "arrayRemove", values }),
-              arrayUnion: (...values) => ({ op: "arrayUnion", values }),
-              delete: () => ({ op: "delete" }),
-            },
-          },
+        FieldValue: {
+          arrayRemove: (...values) => ({ op: "arrayRemove", values }),
+          arrayUnion: (...values) => ({ op: "arrayUnion", values }),
+          delete: () => ({ op: "delete" }),
         },
         adminAuth: {
           getUser: async (uid) => ({
