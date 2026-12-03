@@ -68,6 +68,8 @@ export async function PATCH(request) {
     const now = new Date();
     const data = {
       ...clean,
+      evidenceLinks: clean.portfolioLinks,
+      ...(user.userData?.legacyMentorAccess === true && user.userData?.mentorStatus === "approved" ? { status: "approved" } : {}),
       userId: user.uid,
       createdAt: previous.createdAt || now,
       updatedAt: now,

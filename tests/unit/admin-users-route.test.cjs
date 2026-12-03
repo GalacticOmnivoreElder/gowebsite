@@ -207,3 +207,18 @@ test("admin controls mentor status and prevents public profiles before approval"
   );
   assert.equal(route.adminDb.users["user-1"].mentorPublicProfileEnabled, false);
 });
+
+test("admin can grant and revoke legacy mentor access without changing billing", async () => {
+  const route = loadRoute({ requestUser: { admin: true, uid: "admin-1" }, seed: { users: { legacy: { mentorStatus: "none", membershipTier: "member" } } } });
+  const change = (legacyMentorAccess) => route.PUT(createRequest({ jsonBody: { userId: "legacy", legacyMentorAccess, reason: "Legacy approval" } }));
+  assert.equal((await change(true)).status, 200);
+  assert.equal(route.adminDb.users.legacy.mentorStatus, "approved");
+  assert.equal(route.adminDb.users.legacy.legacyMentorAccess, true);
+  assert.equal(route.adminDb.users.legacy.membershipTier, "member");
+  assert.equal(route.adminDb.auditEvents[0].newValue.legacyMentorAccess, true);
+  assert.equal((await change(false)).status, 200);
+  assert.equal(route.adminDb.users.legacy.legacyMentorAccess, false);
+  await change(true);
+  await route.PUT(createRequest({ jsonBody: { userId: "legacy", mentorStatus: "suspended", reason: "Suspended" } }));
+  assert.equal(route.adminDb.users.legacy.legacyMentorAccess, false);
+});

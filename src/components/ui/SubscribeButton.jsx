@@ -24,14 +24,16 @@ const SubscribeButton = observer(
     productId,
     checkoutUrl,
     useServerCheckout = false,
+    legacyCheckout = false,
     ...props
   }) => {
     const [loading, setLoading] = useState(false);
     const [checkoutError, setCheckoutError] = useState("");
     const [showBillingLink, setShowBillingLink] = useState(false);
+    const [legacyAcknowledged, setLegacyAcknowledged] = useState(false);
     const [mounted, setMounted] = useState(false);
     const router = useRouter();
-    const canChoosePlan = canChooseMembershipPlan({
+    const canChoosePlan = legacyCheckout || canChooseMembershipPlan({
       hasActiveSubscription: mounted && MobxStore.hasActiveSubscription,
       currentTier:
         (mounted && MobxStore.permissions?.permissions?.membershipTier) ||
@@ -154,7 +156,7 @@ const SubscribeButton = observer(
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ tier, interval, productId }),
+          body: JSON.stringify({ tier, interval, productId, acknowledgeLegacySubscription: legacyCheckout && legacyAcknowledged }),
         });
 
         const data = await response.json();
@@ -199,10 +201,16 @@ const SubscribeButton = observer(
 
     return (
       <>
+      {legacyCheckout && (
+        <label className="mb-3 flex items-start gap-2 text-sm text-muted-foreground">
+          <input type="checkbox" checked={legacyAcknowledged} onChange={(event) => setLegacyAcknowledged(event.target.checked)} className="mt-1" />
+          <span>I understand my Polar subscription may continue to charge until I cancel it in <a className="text-primary underline" href="/billing">Billing</a>.</span>
+        </label>
+      )}
       <Button
         onClick={handleSubscribe}
         disabled={
-          disabled || loading || authStateLoading
+          disabled || loading || authStateLoading || (legacyCheckout && !legacyAcknowledged)
         }
         className={className}
         variant={variant}

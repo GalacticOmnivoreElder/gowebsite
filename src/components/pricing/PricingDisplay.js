@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { ArrowRight, Building2, Check, User, Users } from "lucide-react";
@@ -87,13 +86,13 @@ const formatPendingDate = (value) => {
 };
 
 export const PricingDisplay = observer(({ checkoutEnabled = false, mentorCheckoutEnabled = false, counts = null }) => {
-  const router = useRouter();
   const [interval, setInterval] = useState("monthly");
   const resumedCheckout = useRef(false);
   const user = MobxStore.user;
   const authLoading = MobxStore.loading || MobxStore.permissionsLoading;
   const isAnonymous = MobxStore.isUserAnonymous;
   const hasActiveSubscription = MobxStore.hasActiveSubscription;
+  const legacyCheckout = user?.billingProvider === "polar";
   const currentTier =
     MobxStore.permissions?.permissions?.membershipTier ||
     user?.membershipTier ||
@@ -169,7 +168,6 @@ export const PricingDisplay = observer(({ checkoutEnabled = false, mentorCheckou
     });
 
     if (!canChoosePlan) {
-      router.push("/faq#changing-membership");
       return;
     }
 
@@ -211,7 +209,7 @@ export const PricingDisplay = observer(({ checkoutEnabled = false, mentorCheckou
       console.error("Could not resume membership checkout:", error);
       window.alert(error.message);
     });
-  }, [authLoading, checkoutEnabled, mentorCheckoutEnabled, currentTier, hasActiveSubscription, isAnonymous, router, user]);
+  }, [authLoading, checkoutEnabled, mentorCheckoutEnabled, currentTier, hasActiveSubscription, isAnonymous, user]);
 
   const displayedPlans = MEMBERSHIP_PLANS;
 
@@ -403,7 +401,11 @@ export const PricingDisplay = observer(({ checkoutEnabled = false, mentorCheckou
               </CardHeader>
 
               <CardFooter className="min-w-0 flex-col items-stretch gap-3 px-4 pb-5 pt-0 sm:px-6">
-                {pendingBusinessUpgrade && plan.tier === "company" ? (
+                {legacyCheckout && checkoutEnabled && (plan.tier !== "mentor" || mentorCheckoutEnabled) ? (
+                  <SubscribeButton tier={plan.tier} interval={interval} useServerCheckout legacyCheckout className="w-full" size="lg">
+                    Join {plan.name} with Whop <ArrowRight className="ml-2 h-4 w-4" />
+                  </SubscribeButton>
+                ) : pendingBusinessUpgrade && plan.tier === "company" ? (
                   <Button
                     variant="outline"
                     size="lg"

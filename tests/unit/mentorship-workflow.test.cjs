@@ -3,19 +3,27 @@ const fs = require("node:fs");
 const { test } = require("node:test");
 const { loadSourceModule } = require("../helpers/load-source-module.cjs");
 
-const mentorship = loadSourceModule("src/lib/mentorship.js", ["MENTORSHIP_CONSENT_VERSION", "MENTOR_CONDUCT_VERSION", "MENTOR_TERMS_VERSION", "MENTOR_REVIEW_DECISIONS", "normalizeMentorReviewDecision", "authorizeMentorshipAction", "cleanMentorApplicationProfile", "cleanMentorshipRequest", "serializeMentorProfile", "serializeMentorApplicationSummary", "serializeMentorshipApplication", "serializeMentorshipRequest"], { stripImports: true, sandbox: { hasCommunityContentAccess: (data, options = {}) => options.admin === true || data.activeMember === true } });
+const mentorship = loadSourceModule("src/lib/mentorship.js", ["MENTORSHIP_CONSENT_VERSION", "MENTOR_CONDUCT_VERSION", "MENTOR_TERMS_VERSION", "MENTOR_REVIEW_DECISIONS", "normalizeMentorReviewDecision", "authorizeMentorshipAction", "cleanMentorApplicationProfile", "cleanMentorshipRequest", "serializeMentorProfile", "serializeMentorApplicationSummary", "serializeMentorshipApplication", "serializeMentorshipRequest"], { stripImports: true, sandbox: { hasCommunityContentAccess: (data, options = {}) => options.admin === true || data.activeMember === true, hasMentorToolAccess: (data) => data.mentorStatus === "approved" && data.legacyMentorAccess === true } });
 
 test("canonical access gates do not use allowlists", () => {
   const config = { featureFlags: { mentorshipSystem: true, publicMentorBrowsing: false, mentorshipRequests: true, mentorApplications: true } };
   assert.equal(mentorship.authorizeMentorshipAction({ uid: "member", userData: { activeMember: true } }, "browse_mentors", config).reason, "public_browsing_disabled");
   assert.equal(mentorship.authorizeMentorshipAction({ uid: "member", userData: { activeMember: true } }, "create_request", config).allowed, true);
   assert.equal(mentorship.authorizeMentorshipAction({ uid: "applicant", userData: {} }, "apply_mentor", config).allowed, true);
+  assert.equal(mentorship.authorizeMentorshipAction({ uid: "legacy", userData: { mentorStatus: "approved", legacyMentorAccess: true } }, "manage_active_mentorship", config).allowed, true);
 });
 
 test("mentor submissions require current terms and public profile consent", () => {
   const base = { displayName: "Alex", professionalHeadline: "Designer", biography: "Practical design mentor", areasOfExpertise: ["Systems"], supportedDisciplines: ["Design"], toolsAndTechnologies: ["Unity"], languages: ["English"], availableFormats: ["online"], generalAvailability: "Weekday evenings", preferredMenteeLevels: ["beginner"], conflictOfInterestDeclaration: "None", publicProfileConsent: true, conductVersion: mentorship.MENTOR_CONDUCT_VERSION, termsVersion: mentorship.MENTOR_TERMS_VERSION };
   assert.equal(mentorship.cleanMentorApplicationProfile(base, { submitting: true }).publicProfileConsent, true);
   assert.throws(() => mentorship.cleanMentorApplicationProfile({ ...base, termsVersion: "outdated" }, { submitting: true }), /terms/);
+});
+
+test("mentor portfolio links retain custom text and validate URLs", () => {
+  const profile = mentorship.cleanMentorApplicationProfile({ evidenceLinks: [{ label: "My artwork", url: "https://example.com/art" }] });
+  assert.equal(profile.evidenceLinks[0].label, "My artwork");
+  assert.equal(profile.evidenceLinks[0].url, "https://example.com/art");
+  assert.throws(() => mentorship.cleanMentorApplicationProfile({ evidenceLinks: [{ label: "Bad", url: "javascript:alert(1)" }] }), /HTTPS/);
 });
 
 test("mentor review decisions never reuse the submitted application status", () => {

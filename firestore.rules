@@ -43,7 +43,7 @@ service cloud.firestore {
         'businessProjectLimit', 'mentorAddonStatus', 'mentorAddonEndsAt',
         'mentorAddonSubscriptionId', 'retainedAccess',
         'ownerOfProjects', 'adminOfProjects', 'teamMemberOfProjects',
-        'mentorStatus', 'mentorPublicProfileEnabled',
+        'mentorStatus', 'mentorPublicProfileEnabled', 'legacyMentorAccess',
         'mentorStatusUpdatedBy', 'mentorStatusUpdatedAt'
       ];
     }

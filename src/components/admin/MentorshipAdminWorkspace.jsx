@@ -150,9 +150,80 @@ export function MentorshipAdminWorkspace() {
                   {item.profile?.internalReviewNotes ? <p className="rounded-md bg-muted p-3 text-sm">Private notes: {item.profile.internalReviewNotes}</p> : null}
 
                   <div className="flex flex-wrap items-center gap-3 border-t pt-3">
-                    <Button variant="outline" size="sm" onClick={() => setApplicationTarget(item)}><FileText className="mr-2 h-4 w-4" />Open full application</Button>
+                    <Button type="button" variant="outline" size="sm" aria-expanded={applicationTarget?.id === item.id} onClick={() => setApplicationTarget((current) => current?.id === item.id ? null : item)}><FileText className="mr-2 h-4 w-4" />Open full application</Button>
                     {item.application?.schedulingInviteSentAt ? <p className="text-xs text-muted-foreground">Scheduling email last sent {formatDateTime(item.application.schedulingInviteSentAt)} · {item.application.schedulingInviteCount || 0} sent</p> : <p className="text-xs text-muted-foreground">No scheduling email sent yet.</p>}
                   </div>
+
+                  {applicationTarget?.id === item.id ? (
+                    <section aria-label="Full mentor application" className="space-y-6 rounded-md border bg-background p-5">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <h3 className="text-lg font-semibold">Full mentor application</h3>
+                          <p className="mt-1 text-sm text-muted-foreground">Review the complete submission from {applicationTarget?.profile?.displayName || applicationTarget?.id || "this applicant"}.</p>
+                        </div>
+                        <Button type="button" variant="outline" size="sm" onClick={() => setApplicationTarget(null)}>Close application</Button>
+                      </div>
+          {applicationTarget?.profile ? (
+            <div className="space-y-6">
+              <section>
+                <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-primary">Profile and experience</h3>
+                <dl className="grid gap-3 sm:grid-cols-2">
+                  <ApplicationDetailField label="Name" value={applicationTarget.profile.displayName} />
+                  <ApplicationDetailField label="Professional headline" value={applicationTarget.profile.professionalHeadline} />
+                  <ApplicationDetailField label="Experience level" value={applicationTarget.profile.experienceLevel} />
+                  <ApplicationDetailField label="Experience years" value={applicationTarget.profile.experienceYears} />
+                  <ApplicationDetailField label="Areas of expertise" value={applicationTarget.profile.areasOfExpertise} />
+                  <ApplicationDetailField label="Supported disciplines" value={applicationTarget.profile.supportedDisciplines} />
+                  <ApplicationDetailField label="Tools and technologies" value={applicationTarget.profile.toolsAndTechnologies} />
+                  <ApplicationDetailField label="Languages" value={applicationTarget.profile.languages} />
+                  <ApplicationDetailField label="Time zone" value={applicationTarget.profile.timeZone} />
+                  <ApplicationDetailField label="Available formats" value={applicationTarget.profile.availableFormats} />
+                  <ApplicationDetailField label="Preferred mentee levels" value={applicationTarget.profile.preferredMenteeLevels} />
+                  <ApplicationDetailField label="Maximum active mentees" value={applicationTarget.profile.maximumActiveMentees} />
+                </dl>
+                <div className="mt-3 grid gap-3">
+                  <ApplicationDetailField label="Biography" value={applicationTarget.profile.biography} multiline />
+                  <ApplicationDetailField label="General availability" value={applicationTarget.profile.generalAvailability} multiline />
+                  <ApplicationDetailField label="Mentorship topics" value={applicationTarget.profile.mentorshipTopics} multiline />
+                  <ApplicationDetailField label="Topics not offered" value={applicationTarget.profile.topicsNotOffered} multiline />
+                </div>
+              </section>
+
+              <section>
+                <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-primary">Applicant messages and safeguards</h3>
+                <dl className="grid gap-3">
+                  <ApplicationDetailField label="Message shown to the applicant" value={applicationTarget.application?.customerMessage || applicationTarget.profile.customerMessage} multiline />
+                  <ApplicationDetailField label="Accessibility information" value={applicationTarget.profile.accessibilityInformation} multiline />
+                  <ApplicationDetailField label="Conflict of interest declaration" value={applicationTarget.profile.conflictOfInterestDeclaration} multiline />
+                  <ApplicationDetailField label="Private staff notes" value={applicationTarget.profile.internalReviewNotes} multiline />
+                </dl>
+              </section>
+
+              <section>
+                <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-primary">Portfolio and review metadata</h3>
+                {Array.isArray(applicationTarget.profile.evidenceLinks) && applicationTarget.profile.evidenceLinks.length ? (
+                  <div className="mb-3 rounded-md border bg-muted/20 p-3">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Portfolio links</p>
+                    <ul className="mt-2 space-y-1 text-sm">
+                      {applicationTarget.profile.evidenceLinks.map((link, index) => { const url = typeof link === "string" ? link : link.url; return <li key={`${url}-${index}`}><a className="break-all text-primary underline" href={url} target="_blank" rel="noreferrer">{typeof link === "string" ? link : link.label || url}</a></li>; })}
+                    </ul>
+                  </div>
+                ) : <p className="mb-3 rounded-md border bg-muted/20 p-3 text-sm text-muted-foreground">No portfolio links provided.</p>}
+                <dl className="grid gap-3 sm:grid-cols-2">
+                  <ApplicationDetailField label="Application status" value={labelStatus(applicationTarget.application?.status || applicationTarget.profile.status)} />
+                  <ApplicationDetailField label="Public profile consent" value={applicationTarget.profile.publicProfileConsent ? "Confirmed" : "Not confirmed"} />
+                  <ApplicationDetailField label="Conduct version" value={applicationTarget.profile.conductVersion} />
+                  <ApplicationDetailField label="Terms version" value={applicationTarget.profile.termsVersion} />
+                  <ApplicationDetailField label="Submitted" value={formatDateTime(applicationTarget.application?.submittedAt || applicationTarget.profile.submittedAt)} />
+                  <ApplicationDetailField label="Last updated" value={formatDateTime(applicationTarget.application?.updatedAt || applicationTarget.profile.updatedAt)} />
+                  <ApplicationDetailField label="Scheduling email last sent" value={formatDateTime(applicationTarget.application?.schedulingInviteSentAt)} />
+                  <ApplicationDetailField label="Scheduling emails sent" value={applicationTarget.application?.schedulingInviteCount || 0} />
+                </dl>
+              </section>
+            </div>
+          ) : <p className="text-sm text-muted-foreground">No profile text was submitted.</p>}
+                    </section>
+                  ) : null}
 
                   <div className="rounded-md border border-primary/25 bg-primary/5 p-4">
                     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -259,75 +330,6 @@ export function MentorshipAdminWorkspace() {
           <DialogHeader><DialogTitle>Delete mentor submission?</DialogTitle><DialogDescription>This removes the mentor application and draft profile for {deleteTarget?.profile?.displayName || deleteTarget?.application?.displayName || deleteTarget?.id}. Current status: {labelStatus(deleteTarget?.application?.status || deleteTarget?.profile?.status)}.</DialogDescription></DialogHeader>
           <label className="space-y-2 text-sm"><span className="font-medium">Reason for deletion *</span><textarea autoFocus className="min-h-24 w-full rounded-md border bg-background px-3 py-2" value={deleteReason} onChange={(event) => setDeleteReason(event.target.value)} placeholder="Required for the private audit record" /></label>
           <DialogFooter><Button variant="outline" disabled={busy} onClick={() => { setDeleteTarget(null); setDeleteReason(""); }}>Cancel</Button><Button variant="destructive" disabled={busy || !deleteReason.trim()} onClick={confirmDelete}>{busy ? "Deleting…" : "Delete submission"}</Button></DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={Boolean(applicationTarget)} onOpenChange={(open) => { if (!open) setApplicationTarget(null); }}>
-        <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-4xl">
-          <DialogHeader>
-            <DialogTitle>Full mentor application</DialogTitle>
-            <DialogDescription>Review the complete submission from {applicationTarget?.profile?.displayName || applicationTarget?.id || "this applicant"}.</DialogDescription>
-          </DialogHeader>
-          {applicationTarget?.profile ? (
-            <div className="space-y-6">
-              <section>
-                <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-primary">Profile and experience</h3>
-                <dl className="grid gap-3 sm:grid-cols-2">
-                  <ApplicationDetailField label="Name" value={applicationTarget.profile.displayName} />
-                  <ApplicationDetailField label="Professional headline" value={applicationTarget.profile.professionalHeadline} />
-                  <ApplicationDetailField label="Experience level" value={applicationTarget.profile.experienceLevel} />
-                  <ApplicationDetailField label="Experience years" value={applicationTarget.profile.experienceYears} />
-                  <ApplicationDetailField label="Areas of expertise" value={applicationTarget.profile.areasOfExpertise} />
-                  <ApplicationDetailField label="Supported disciplines" value={applicationTarget.profile.supportedDisciplines} />
-                  <ApplicationDetailField label="Tools and technologies" value={applicationTarget.profile.toolsAndTechnologies} />
-                  <ApplicationDetailField label="Languages" value={applicationTarget.profile.languages} />
-                  <ApplicationDetailField label="Time zone" value={applicationTarget.profile.timeZone} />
-                  <ApplicationDetailField label="Available formats" value={applicationTarget.profile.availableFormats} />
-                  <ApplicationDetailField label="Preferred mentee levels" value={applicationTarget.profile.preferredMenteeLevels} />
-                  <ApplicationDetailField label="Maximum active mentees" value={applicationTarget.profile.maximumActiveMentees} />
-                </dl>
-                <div className="mt-3 grid gap-3">
-                  <ApplicationDetailField label="Biography" value={applicationTarget.profile.biography} multiline />
-                  <ApplicationDetailField label="General availability" value={applicationTarget.profile.generalAvailability} multiline />
-                  <ApplicationDetailField label="Mentorship topics" value={applicationTarget.profile.mentorshipTopics} multiline />
-                  <ApplicationDetailField label="Topics not offered" value={applicationTarget.profile.topicsNotOffered} multiline />
-                </div>
-              </section>
-
-              <section>
-                <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-primary">Applicant messages and safeguards</h3>
-                <dl className="grid gap-3">
-                  <ApplicationDetailField label="Message shown to the applicant" value={applicationTarget.application?.customerMessage || applicationTarget.profile.customerMessage} multiline />
-                  <ApplicationDetailField label="Accessibility information" value={applicationTarget.profile.accessibilityInformation} multiline />
-                  <ApplicationDetailField label="Conflict of interest declaration" value={applicationTarget.profile.conflictOfInterestDeclaration} multiline />
-                  <ApplicationDetailField label="Private staff notes" value={applicationTarget.profile.internalReviewNotes} multiline />
-                </dl>
-              </section>
-
-              <section>
-                <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-primary">Evidence and review metadata</h3>
-                {Array.isArray(applicationTarget.profile.evidenceLinks) && applicationTarget.profile.evidenceLinks.length ? (
-                  <div className="mb-3 rounded-md border bg-muted/20 p-3">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Evidence links</p>
-                    <ul className="mt-2 space-y-1 text-sm">
-                      {applicationTarget.profile.evidenceLinks.map((link) => <li key={link}><a className="break-all text-primary underline" href={link} target="_blank" rel="noreferrer">{link}</a></li>)}
-                    </ul>
-                  </div>
-                ) : <p className="mb-3 rounded-md border bg-muted/20 p-3 text-sm text-muted-foreground">No evidence links provided.</p>}
-                <dl className="grid gap-3 sm:grid-cols-2">
-                  <ApplicationDetailField label="Application status" value={labelStatus(applicationTarget.application?.status || applicationTarget.profile.status)} />
-                  <ApplicationDetailField label="Public profile consent" value={applicationTarget.profile.publicProfileConsent ? "Confirmed" : "Not confirmed"} />
-                  <ApplicationDetailField label="Conduct version" value={applicationTarget.profile.conductVersion} />
-                  <ApplicationDetailField label="Terms version" value={applicationTarget.profile.termsVersion} />
-                  <ApplicationDetailField label="Submitted" value={formatDateTime(applicationTarget.application?.submittedAt || applicationTarget.profile.submittedAt)} />
-                  <ApplicationDetailField label="Last updated" value={formatDateTime(applicationTarget.application?.updatedAt || applicationTarget.profile.updatedAt)} />
-                  <ApplicationDetailField label="Scheduling email last sent" value={formatDateTime(applicationTarget.application?.schedulingInviteSentAt)} />
-                  <ApplicationDetailField label="Scheduling emails sent" value={applicationTarget.application?.schedulingInviteCount || 0} />
-                </dl>
-              </section>
-            </div>
-          ) : <p className="text-sm text-muted-foreground">No profile text was submitted.</p>}
-          <DialogFooter><Button variant="outline" onClick={() => setApplicationTarget(null)}>Close</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 

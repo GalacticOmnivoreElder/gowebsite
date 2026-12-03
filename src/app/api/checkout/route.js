@@ -11,7 +11,7 @@ export async function POST(request) {
   const body = await request.json().catch(() => ({}));
   if (!['member', 'mentor', 'company'].includes(body.tier) || !['monthly', 'annual'].includes(body.interval)) return Response.json({ error: 'Choose a valid membership and billing interval.' }, { status: 400 });
   if (body.tier === 'mentor' && !config.mentorCheckoutEnabled) return Response.json({ error: 'Mentor checkout is temporarily unavailable.' }, { status: 503 });
-  try { return Response.json(await createWhopCheckout(user, body.tier, body.interval)); }
+  try { return Response.json(await createWhopCheckout(user, body.tier, body.interval, { acknowledgeLegacySubscription: body.acknowledgeLegacySubscription === true })); }
   catch (error) {
     console.error('whop_checkout_failed', { code: error.code || 'checkout_failed', providerStatus: error.providerStatus, fields: error.fields });
     return Response.json({ code: error.code || 'checkout_failed', error: error.code === 'active_membership'

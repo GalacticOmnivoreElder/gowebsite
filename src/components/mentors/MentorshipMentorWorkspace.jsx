@@ -23,7 +23,7 @@ const emptyForm = {
   toolsAndTechnologies: "",
   experienceLevel: "",
   experienceYears: 0,
-  evidenceLinks: "",
+  evidenceLinks: [],
   languages: "English",
   timeZone: "Europe/Skopje",
   availableFormats: ["online"],
@@ -85,7 +85,7 @@ export function MentorshipMentorWorkspace() {
         topicsNotOffered: (privateProfile.topicsNotOffered || result.profile.topicsNotOffered || []).join(", "),
         accessibilityInformation: privateProfile.accessibilityInformation || "",
         conflictOfInterestDeclaration: privateProfile.conflictOfInterestDeclaration || "",
-        evidenceLinks: (result.profile.evidenceLinks || []).map((item) => item.url).join(", "),
+        evidenceLinks: (result.profile.evidenceLinks || []).map((item, index) => typeof item === "string" ? { label: `Portfolio ${index + 1}`, url: item } : { label: item.label || "", url: item.url || "" }),
         conductAccepted: result.consent?.conductAccepted === true,
         termsAccepted: result.consent?.termsAccepted === true,
       }));
@@ -122,7 +122,7 @@ export function MentorshipMentorWorkspace() {
           languages: csv(form.languages),
           mentorshipTopics: csv(form.mentorshipTopics),
           topicsNotOffered: csv(form.topicsNotOffered),
-          evidenceLinks: csv(form.evidenceLinks),
+          evidenceLinks: form.evidenceLinks.filter((link) => link.label.trim() || link.url.trim()),
           conductVersion: form.conductAccepted ? MENTOR_CONDUCT_VERSION : "",
           termsVersion: form.termsAccepted ? MENTOR_TERMS_VERSION : "",
         }),
@@ -238,7 +238,17 @@ export function MentorshipMentorWorkspace() {
 
           <section className="space-y-4">
             <SectionHeading title="Trust, safety, and access" description="These answers help GO run a respectful and well-supported mentor program." />
-            <TextField label="Evidence links (optional)" value={form.evidenceLinks} onChange={(value) => update("evidenceLinks", value)} help="Add public HTTPS links to work, talks, teaching, or other relevant evidence. Separate links with commas." />
+            <div className="space-y-3">
+              <div><p className="text-sm font-medium">Portfolio links (optional)</p><p className="text-xs text-muted-foreground">Add a title and a public HTTPS link for each item.</p></div>
+              {form.evidenceLinks.map((link, index) => (
+                <div key={index} className="grid gap-3 sm:grid-cols-[1fr_2fr_auto] sm:items-end">
+                  <TextField label={`Link ${index + 1} text`} value={link.label} onChange={(value) => update("evidenceLinks", form.evidenceLinks.map((item, i) => i === index ? { ...item, label: value } : item))} />
+                  <TextField label={`Link ${index + 1} URL`} type="url" value={link.url} onChange={(value) => update("evidenceLinks", form.evidenceLinks.map((item, i) => i === index ? { ...item, url: value } : item))} />
+                  <Button type="button" variant="outline" onClick={() => update("evidenceLinks", form.evidenceLinks.filter((_, i) => i !== index))}>Remove</Button>
+                </div>
+              ))}
+              <Button type="button" variant="outline" disabled={form.evidenceLinks.length >= 8} onClick={() => update("evidenceLinks", [...form.evidenceLinks, { label: "", url: "" }])}>Add portfolio link</Button>
+            </div>
             <TextAreaField label="Conflict-of-interest declaration" help="Tell us about any relationships, services, or topics that could affect a mentoring match. Write “None” if nothing applies." value={form.conflictOfInterestDeclaration} onChange={(value) => update("conflictOfInterestDeclaration", value)} required />
             <TextAreaField label="Accessibility information (optional)" help="Share accommodations or communication preferences that would help you participate." value={form.accessibilityInformation} onChange={(value) => update("accessibilityInformation", value)} />
             <div className="space-y-3 rounded-lg border p-4">

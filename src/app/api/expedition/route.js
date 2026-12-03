@@ -10,6 +10,7 @@ export async function GET(request) {
   );
   return NextResponse.json({
     displayName: profile.data()?.display_name || user.name || null,
+    origin: signal.data()?.originLogged ? { planet: signal.data().planet, story: signal.data().story, goal: signal.data().goal, beacon: signal.data().beacon === true } : null,
     signal: signal.data()?.signal === true,
     onboarding: profile.data()?.onboarding_completed === true,
     learning: Boolean(learning.data()?.completedLessons?.length),

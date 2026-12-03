@@ -27,8 +27,13 @@ test('all six Whop selections use verified user and server-owned plan only', asy
     const { POST, calls } = loadRoute();
     const response = await POST(req({ tier, interval, productId: 'forged', uid: 'attacker', amount: 1 }));
     assert.equal(response.status, 200); assert.equal(calls[0][0].uid, 'go-user');
-    assert.equal(calls[0][1], tier); assert.equal(calls[0][2], interval); assert.equal(calls[0].length, 3);
+    assert.equal(calls[0][1], tier); assert.equal(calls[0][2], interval); assert.equal(calls[0][3].acknowledgeLegacySubscription, false);
   }
+});
+test('legacy subscription acknowledgment must be explicit', async () => {
+  const { POST, calls } = loadRoute();
+  await POST(req({ tier: 'member', interval: 'monthly', acknowledgeLegacySubscription: true }));
+  assert.equal(calls[0][3].acknowledgeLegacySubscription, true);
 });
 test('invalid and disabled Mentor selections never call provider', async () => {
   for (const body of [{ tier: 'admin', interval: 'monthly' }, { tier: 'member', interval: 'weekly' }]) {

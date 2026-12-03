@@ -60,6 +60,7 @@ export default function Receiver() {
         <h1>{state?.signal && !replay ? "Message received." : captured ? "Voice contact." : "Someone is calling."}</h1></div>
       </div>
       {state?.signal && !replay ? <>
+        <Link href="/expedition/orbit" className={s.orbitLink}>Enter shared orbit ↗</Link>
         <Reply key={state.uid || "guest"} callsign={callsign} state={state}/>
         {!state.uid && <small>This signal is saved on this browser for guest play.</small>}
       </> : <>

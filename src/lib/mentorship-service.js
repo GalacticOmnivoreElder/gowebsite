@@ -184,6 +184,7 @@ export async function saveMentorApplication({ user, input = {}, action = "save",
     const status = submitting ? "submitted" : previousStatus === "approved" ? "approved" : previousStatus;
     const profile = {
       ...clean,
+      portfolioLinks: clean.evidenceLinks,
       userId: user.uid,
       status,
       createdAt: previous.createdAt || now,

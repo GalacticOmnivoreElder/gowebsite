@@ -315,6 +315,11 @@ export default function UsersPage() {
                     </SelectContent>
                   </Select>
                   <p className="mt-2 max-w-xs text-sm text-muted-foreground">Verify mentors only after completing the GO interview. This approval is required before content production and mentorship connections.</p>
+                  <label className="mt-3 flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={user.legacyMentorAccess === true} disabled={actionLoading?.startsWith(`${user.id}:`) || !reasons[user.id]?.trim()} onChange={(event) => updateMembership(user.id, { legacyMentorAccess: event.target.checked }, "legacy-mentor")} />
+                    Legacy mentor access
+                  </label>
+                  <p className="mt-1 max-w-xs text-xs text-muted-foreground">Grant access to a mentor approved on the legacy platform. Granting also approves their mentor status.</p>
                 </TableCell>
                 <TableCell>
                   <label className="flex items-center gap-2 text-sm">

@@ -31,7 +31,7 @@ test("landing hero is responsive, accessible, and uses the verified CTAs", async
   );
 
   const discord = page.getByRole("link", { name: "Join Our Discord" });
-  const booking = page.getByRole("link", { name: "Schedule a Call" });
+  const booking = page.getByRole("link", { name: "Schedule a Meeting" });
   const learnMore = page.getByRole("link", { name: "Learn More" });
   await expect(discord).toHaveAttribute(
     "href",

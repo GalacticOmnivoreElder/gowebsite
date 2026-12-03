@@ -2,7 +2,7 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { adminDb } from '@/lib/firebase-admin';
 import { enqueueDiscordSync } from '@/lib/discord';
-import { accessDate, resolveMembershipRecord } from '@/lib/membership-access.mjs';
+import { accessDate, resolveMembershipRecord, whopSubscriptionActive } from '@/lib/membership-access.mjs';
 import { getPolarSubscription } from '@/lib/polar';
 import { WHOP_API_VERSION, whopConfig, configuredPlan, validateWhopVariant,
   trustedWhopUrl, paymentEvidence, deriveWhopMembership, whopError } from '@/lib/whop-model.mjs';
@@ -67,7 +67,7 @@ async function withLease(key, work) {
   }
 }
 
-export async function createWhopCheckout(user, tier, interval) {
+export async function createWhopCheckout(user, tier, interval, { acknowledgeLegacySubscription = false } = {}) {
   const config = whopConfig();
   const { plan } = await auditWhopPlan(tier, interval, config);
   return withLease(scopedId(config, `checkout_${user.uid}`), async () => {
@@ -88,8 +88,9 @@ export async function createWhopCheckout(user, tier, interval) {
         console.error('Could not verify legacy subscription status', { status: error.status });
       }
     }
-    if (resolveMembershipRecord(latest).active ||
-        unresolvedPolar ||
+    const legacyAcknowledged = acknowledgeLegacySubscription && Boolean(latest.subscriptionId);
+    if (whopSubscriptionActive(latest.whopMembership) ||
+        (!legacyAcknowledged && (resolveMembershipRecord(latest).active || unresolvedPolar)) ||
         (latest.whopMembership && !['canceled', 'expired'].includes(latest.whopMembership.status))) {
       throw whopError('active_membership', 409);
     }

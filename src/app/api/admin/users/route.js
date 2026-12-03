@@ -59,6 +59,7 @@ export async function GET(request) {
         subscriptionEndsAt: toIso(membership.endsAt),
         willRenew: membership.willRenew ?? null,
         mentorStatus: MENTOR_STATUSES.includes(data.mentorStatus) ? data.mentorStatus : "none",
+        legacyMentorAccess: data.legacyMentorAccess === true,
         mentorPublicProfileEnabled: data.mentorPublicProfileEnabled === true,
       };
     });
@@ -80,14 +81,15 @@ export async function PUT(request) {
     const gate = await requireAdmin(request);
     if (gate.error) return Response.json({ error: gate.error }, { status: gate.status });
 
-    const { userId, activeMember, membershipTier, mentorStatus, mentorPublicProfileEnabled, manualMembershipTier, reason: reasonInput } = await request.json();
+    const { userId, activeMember, membershipTier, mentorStatus, mentorPublicProfileEnabled, manualMembershipTier, legacyMentorAccess, reason: reasonInput } = await request.json();
     const hasManualMembership = manualMembershipTier !== undefined;
     const hasActiveMember = typeof activeMember === "boolean";
     const hasMembershipTier = membershipTier !== undefined;
     const hasMentorStatus = mentorStatus !== undefined;
     const hasMentorVisibility = typeof mentorPublicProfileEnabled === "boolean";
+    const hasLegacyMentorAccess = typeof legacyMentorAccess === "boolean";
 
-    if (!userId || (!hasActiveMember && !hasMembershipTier && !hasMentorStatus && !hasMentorVisibility && !hasManualMembership)) {
+    if (!userId || (!hasActiveMember && !hasMembershipTier && !hasMentorStatus && !hasMentorVisibility && !hasManualMembership && !hasLegacyMentorAccess)) {
       return Response.json(
         { error: "userId and an account update are required" },
         { status: 400 }
@@ -108,6 +110,9 @@ export async function PUT(request) {
     }
     if (hasMentorStatus && !MENTOR_STATUSES.includes(mentorStatus)) {
       return Response.json({ error: "mentorStatus is not supported" }, { status: 400 });
+    }
+    if (hasLegacyMentorAccess && legacyMentorAccess && hasMentorStatus && mentorStatus !== "approved") {
+      return Response.json({ error: "Legacy mentor access requires approved status" }, { status: 400 });
     }
 
     const reason = String(reasonInput || "").trim().slice(0, 2000);
@@ -151,7 +156,18 @@ export async function PUT(request) {
       update.mentorStatus = mentorStatus;
       update.mentorStatusUpdatedBy = gate.adminUser.uid;
       update.mentorStatusUpdatedAt = now;
-      if (mentorStatus !== "approved") update.mentorPublicProfileEnabled = false;
+      if (mentorStatus !== "approved") {
+        update.mentorPublicProfileEnabled = false;
+        update.legacyMentorAccess = false;
+      }
+    }
+    if (hasLegacyMentorAccess) {
+      update.legacyMentorAccess = legacyMentorAccess;
+      if (legacyMentorAccess) {
+        update.mentorStatus = "approved";
+        update.mentorStatusUpdatedBy = gate.adminUser.uid;
+        update.mentorStatusUpdatedAt = now;
+      }
     }
     if (hasMentorVisibility) update.mentorPublicProfileEnabled = mentorPublicProfileEnabled;
 
@@ -169,13 +185,15 @@ export async function PUT(request) {
         activeMember: previous.activeMember === true,
         membershipTier: previous.membershipTier || null,
         mentorStatus: previous.mentorStatus || "none",
+        legacyMentorAccess: previous.legacyMentorAccess === true,
         mentorPublicProfileEnabled: previous.mentorPublicProfileEnabled === true,
       },
       newValue: {
         manualMembership: hasManualMembership ? update.manualMembership : previous.manualMembership || null,
         activeMember: hasActiveMember ? activeMember : previous.activeMember === true,
         membershipTier: hasMembershipTier ? membershipTier : previous.membershipTier || null,
-        mentorStatus: hasMentorStatus ? mentorStatus : previous.mentorStatus || "none",
+        mentorStatus: update.mentorStatus || previous.mentorStatus || "none",
+        legacyMentorAccess: update.legacyMentorAccess ?? (previous.legacyMentorAccess === true),
         mentorPublicProfileEnabled: update.mentorPublicProfileEnabled ?? (hasMentorVisibility ? mentorPublicProfileEnabled : previous.mentorPublicProfileEnabled === true),
       },
       reason,
@@ -190,6 +208,7 @@ export async function PUT(request) {
       ...(hasActiveMember ? { activeMember } : {}),
       ...(hasMembershipTier ? { membershipTier } : {}),
       ...(hasMentorStatus ? { mentorStatus } : {}),
+      ...(hasLegacyMentorAccess ? { legacyMentorAccess } : {}),
       ...(hasMentorVisibility ? { mentorPublicProfileEnabled } : {}),
     });
   } catch (error) {

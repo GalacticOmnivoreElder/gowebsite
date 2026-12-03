@@ -87,8 +87,15 @@ function portfolioLinks(value) {
   if (!Array.isArray(value)) return [];
   return value.slice(0, 12).map((link, index) => ({
     label: text(link?.label, 100) || `Portfolio ${index + 1}`,
-    url: httpsUrl(link?.url, `Portfolio link ${index + 1}`, false),
+    url: httpsUrl(typeof link === "string" ? link : link?.url, `Portfolio link ${index + 1}`, false),
   }));
+}
+
+function displayPortfolioLinks(value) {
+  return (Array.isArray(value) ? value : []).map((link, index) => {
+    const label = typeof link === "string" ? "" : text(link?.label, 100);
+    return { label: !label || /^Evidence \d+$/.test(label) ? `Portfolio ${index + 1}` : label, url: typeof link === "string" ? link : link?.url };
+  });
 }
 
 export function cleanMentorProfile(input = {}) {
@@ -106,7 +113,7 @@ export function cleanMentorProfile(input = {}) {
       ? input.locationPreference
       : "online",
     timeZone: validTimeZone(input.timeZone),
-    portfolioLinks: portfolioLinks(preferredArray(input.portfolioLinks, input.evidenceLinks)),
+    portfolioLinks: portfolioLinks(Array.isArray(input.portfolioLinks) ? input.portfolioLinks : input.evidenceLinks),
     mentorshipTopics: stringArray(input.mentorshipTopics, 30, 120),
     relatedLearningSlugs: stringArray(input.relatedLearningSlugs, 30, 160),
     relatedVideoBundleSlugs: stringArray(input.relatedVideoBundleSlugs, 30, 160),
@@ -167,7 +174,7 @@ export function normalizeMentorProfile(profile = {}) {
       ? profile.locationPreference
       : preferredArray(profile.mentorshipFormats, profile.availableFormats)[0] || "online",
     timeZone: text(profile.timeZone, 100) || "Europe/Skopje",
-    portfolioLinks: preferredArray(profile.portfolioLinks, profile.evidenceLinks),
+    portfolioLinks: displayPortfolioLinks(Array.isArray(profile.portfolioLinks) ? profile.portfolioLinks : profile.evidenceLinks),
     mentorshipTopics: stringArray(profile.mentorshipTopics, 30, 120),
     relatedLearningSlugs: stringArray(profile.relatedLearningSlugs, 30, 160),
     relatedVideoBundleSlugs: stringArray(profile.relatedVideoBundleSlugs, 30, 160),

@@ -1,7 +1,7 @@
 // @ts-check
 
 import crypto from "node:crypto";
-import { hasCommunityContentAccess } from "@/lib/content-entitlements";
+import { hasCommunityContentAccess, hasMentorToolAccess } from "@/lib/content-entitlements";
 
 export const MENTOR_PROFILE_STATUSES = Object.freeze([
   "draft", "submitted", "needs_information", "approved", "paused", "rejected", "suspended", "archived",
@@ -94,7 +94,7 @@ export function cleanMentorApplicationProfile(input = {}, { submitting = false }
     toolsAndTechnologies: list(input.toolsAndTechnologies || input.skills, 30, 100),
     experienceLevel: text(input.experienceLevel, 80),
     experienceYears: Math.min(80, Math.max(0, Math.floor(Number(input.experienceYears) || 0))),
-    evidenceLinks: evidence.map((value, index) => typeof value === "string" ? { label: `Evidence ${index + 1}`, url: httpsUrl(value, `Evidence link ${index + 1}`) } : { label: text(value?.label, 100) || `Evidence ${index + 1}`, url: httpsUrl(value?.url, `Evidence link ${index + 1}`) }),
+    evidenceLinks: evidence.map((value, index) => typeof value === "string" ? { label: `Portfolio ${index + 1}`, url: httpsUrl(value, `Portfolio link ${index + 1}`) } : { label: text(value?.label, 100) || `Portfolio ${index + 1}`, url: httpsUrl(value?.url, `Portfolio link ${index + 1}`) }),
     languages: list(input.languages, 10, 80),
     timeZone: validTimeZone(input.timeZone),
     availableFormats: list(input.availableFormats || input.mentorshipFormats, 5, 40).filter((value) => allowedFormats.includes(value)),
@@ -193,7 +193,7 @@ export function authorizeMentorshipAction(user, action, config) {
   if (action === "create_request" && (!config.featureFlags.mentorshipRequests || !hasCommunityContentAccess(user.userData || {}, { admin: user.admin }))) return { allowed: false, reason: "mentorship_membership_required" };
   if (action === "apply_mentor" && !config.featureFlags.mentorApplications) return { allowed: false, reason: "mentor_applications_disabled" };
   if (action === "apply_to_suggestion" && (!config.featureFlags.mentorshipRequests || !hasCommunityContentAccess(user.userData || {}, { admin: user.admin }))) return { allowed: false, reason: "mentorship_membership_required" };
-  if (action === "manage_active_mentorship" && !hasCommunityContentAccess(user.userData || {}, { admin: user.admin })) return { allowed: false, reason: "mentorship_membership_required" };
+  if (action === "manage_active_mentorship" && !hasCommunityContentAccess(user.userData || {}, { admin: user.admin }) && !hasMentorToolAccess(user.userData || {}, { admin: user.admin })) return { allowed: false, reason: "mentorship_membership_required" };
   return { allowed: true };
 }
 
@@ -218,7 +218,7 @@ export function serializeMentorProfile(id, data = {}, { admin = false } = {}) {
     toolsAndTechnologies: data.toolsAndTechnologies?.length ? data.toolsAndTechnologies : data.skills || [],
     experienceLevel: data.experienceLevel || "",
     experienceYears: data.experienceYears || 0,
-    evidenceLinks: data.evidenceLinks?.length ? data.evidenceLinks : data.portfolioLinks || [],
+    evidenceLinks: Array.isArray(data.portfolioLinks) ? data.portfolioLinks : data.evidenceLinks || [],
     languages: data.languages || [],
     timeZone: data.timeZone || "Europe/Skopje",
     availableFormats: data.availableFormats?.length ? data.availableFormats : data.mentorshipFormats || [],

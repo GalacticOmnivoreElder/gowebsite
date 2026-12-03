@@ -25,6 +25,14 @@ test("scheduled cancellation preserves Mentor tools until the paid-through date"
   assert.equal(entitlements.hasMentorToolAccess(user, { now: new Date("2026-10-10T00:00:00.000Z") }), false);
 });
 
+test("legacy mentor grants require approval and do not grant community membership", () => {
+  const user = { mentorStatus: "approved", legacyMentorAccess: true };
+  assert.equal(entitlements.hasMentorToolAccess(user), true);
+  assert.equal(entitlements.hasCommunityContentAccess(user), false);
+  assert.equal(entitlements.hasMentorToolAccess({ ...user, mentorStatus: "suspended" }), false);
+  assert.equal(entitlements.hasMentorToolAccess({ ...user, legacyMentorAccess: false }), false);
+});
+
 test("unverified Mentor users cannot create or update asset submissions", async () => {
   for (const mentorStatus of ["applicant", "suspended"]) {
     const route = loadSourceModule("src/app/api/asset-packs/route.js", ["GET", "POST", "PATCH"], { stripImports: true, sandbox: { ...entitlements, Response, getProductConfig: () => ({ featureFlags: { communityAssetSubmissions: true } }), getRequestUser: async () => ({ uid: "mentor-buyer", userData: { activeMember: true, membershipTier: "mentor", mentorStatus } }), adminDb: { collection: () => { const query = { limit: () => query, where: () => query, get: async () => ({ docs: [] }) }; return query; } } } });

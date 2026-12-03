@@ -6,7 +6,7 @@ export const SITE_URL = (
 ).replace(/\/$/, "");
 export const DEFAULT_DESCRIPTION =
   "Galactic Omnivore is a North Macedonian non-profit community and platform helping game creators learn, find projects, and move toward a playable milestone.";
-export const DEFAULT_OG_IMAGE = "/opengraph-image";
+export const DEFAULT_OG_IMAGE = "/opengraph-image.jpg";
 export const DEFAULT_KEYWORDS = [
   "Galactic Omnivore",
   "Macedonia game development",

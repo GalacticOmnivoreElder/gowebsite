@@ -22,6 +22,7 @@ export function hasAssetContributionAccess(userData = {}, options = {}) {
 
 export function hasMentorToolAccess(userData = {}, { admin = false, now = new Date() } = {}) {
   if (admin) return true;
+  if (userData.mentorStatus === "approved" && userData.legacyMentorAccess === true) return true;
   const membership = getEffectiveMembership(userData, { now });
   return (
     membership.activeMember === true &&

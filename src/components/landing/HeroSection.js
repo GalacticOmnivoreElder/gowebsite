@@ -87,7 +87,7 @@ export const HeroSection = () => (
               })
             }
           >
-            Schedule a Call
+            Schedule a Meeting
           </a>
         </Button>
 
