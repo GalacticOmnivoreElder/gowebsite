@@ -3,47 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { destinations } from "@/components/expedition/Journey";
-import { expeditionNoticeHref, noticeMission } from "@/lib/expedition-notice.mjs";
+import { noticeMission } from "@/lib/expedition-notice.mjs";
+import { expeditionCourses, expeditionGalaxyHref, getExpeditionCourse } from "@/lib/expedition-courses.mjs";
 import s from "./receiver.module.css";
 
 const flightKey = "go.expedition.course";
-const replies = {
-  learning: {
-    reply: "I want to learn how to make games.",
-    station: "Learning Lab",
-    mission: "Your first observation",
-    brief: "Play a short stretch of a game and note one rule that changes how you play. The Notice mission helps you turn that observation into design practice.",
-    action: "Start the Notice mission",
-  },
-  onboarding: {
-    reply: "I want to find people to build with.",
-    station: "Crew Deck",
-    mission: "Find your crew in the Galaxy",
-    brief: "Search for a skill your project needs and find one public profile you want to explore.",
-    action: "Find a crew",
-  },
-  passport: {
-    reply: "I’ve made something I want to share.",
-    station: "Passport Archive",
-    mission: "Bring one project aboard",
-    brief: "Pick a piece of work that shows what you contributed. Add it to your Game Development Passport and choose who can see it.",
-    action: "Open your GO Passport",
-  },
-  explore: {
-    reply: "I’m here to explore.",
-    station: "Observation Deck",
-    mission: "Find a crew beacon",
-    brief: "Meet the game makers behind public profiles, or log an origin for your own home planet.",
-    action: "Explore the shared Galaxy",
-  },
-};
-const hasCourse = (course) => typeof course === "string" && Object.hasOwn(replies, course);
-const stations = [
-  ["learning", expeditionNoticeHref],
-  ["onboarding", "/expedition/orbit?mission=crew"],
-  ["passport", destinations.find(([id]) => id === "passport")[2]],
-  ["explore", "/expedition/orbit"],
-];
+const hasCourse = (course) => Boolean(getExpeditionCourse(course));
+const groups = [...new Set(Object.values(expeditionCourses).map(course => course.group))];
 
 function readFlight() {
   try {
@@ -88,8 +54,8 @@ export default function Reply({ callsign, state }) {
     }
   }, [stage]);
 
-  const target = hasCourse(choice) ? replies[choice] : null;
-  const route = stations.find(([id]) => id === choice)?.[1];
+  const target = getExpeditionCourse(choice);
+  const route = expeditionGalaxyHref(choice);
   const currentStep = boarded ? 2 : stage === "airlock" ? 1 : 0;
 
   return <>
@@ -102,9 +68,11 @@ export default function Reply({ callsign, state }) {
     {stage === "choose" && <>
       <blockquote className={s.transcript}>“Your signal’s clear, {pilot}. What brings you aboard?”</blockquote>
       <fieldset className={s.replies}><legend ref={stepHeading} tabIndex={-1}>Your reply</legend>
-        {Object.entries(replies).map(([id, mission]) => <label key={id}>
-          <input type="radio" name="course" checked={choice === id} onChange={() => setChoice(id)}/>{mission.reply}
-        </label>)}
+        {groups.map(group => <fieldset key={group} className={s.courseGroup}><legend>{group}</legend>
+          {Object.entries(expeditionCourses).filter(([, mission]) => mission.group === group).map(([id, mission]) => <label key={id}>
+            <input type="radio" name="course" checked={choice === id} onChange={() => setChoice(id)}/>{mission.reply}
+          </label>)}
+        </fieldset>)}
         <button type="button" disabled={!target} onClick={() => {
           rememberFlight(choice, boarded);
           focusNext.current = true;
@@ -133,7 +101,8 @@ export default function Reply({ callsign, state }) {
         <small>First mission · {target.station}</small>
         <h3>{target.mission}</h3>
         <p>{target.brief}</p>
-        <Link href={route}>{choice === "learning" && state.noticeCompleted ? "Revisit Notice" : target.action} →</Link>
+        <Link href={route}>{choice === "onboarding" ? "Find a crew" : choice === "explore" ? "Explore the shared Galaxy" : "Chart this route in the Galaxy"}</Link>
+        {choice !== "onboarding" && choice !== "explore" && <p><Link href={target.href}>{choice === "learning" && state.noticeCompleted ? "Revisit Notice" : target.action}</Link></p>}
       </div>
       <section className={s.skillChart} aria-labelledby="expedition-skills">
         <small>Navigation console</small>

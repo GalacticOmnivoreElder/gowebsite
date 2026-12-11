@@ -5,6 +5,7 @@ import { auth } from "@/firebase";
 import { useJourney } from "@/components/expedition/Journey";
 import s from "./orbit.module.css";
 import { searchGalaxy } from "@/lib/expedition-galaxy.mjs";
+import { expeditionCourses, expeditionGalaxyHref, getExpeditionCourse } from "@/lib/expedition-courses.mjs";
 
 const empty = {planet:"",story:"",goal:"",beacon:false};
 const key = "go.expedition.pendingOrigin";
@@ -47,7 +48,8 @@ function Origin({state, refresh}) {
     <div role="status">{saved?<Link href="/profile/cv">Origin recorded · Open your Passport ↗</Link>:status}</div>
   </form>;
 }
-export default function Orbit({ crewMission = false }){
+export default function Orbit({ missionId = null }){
+  const mission = getExpeditionCourse(missionId);
   const [query,setQuery] = useState("");
   const [limit,setLimit] = useState(24);
   const {state,error}=useJourney();
@@ -64,9 +66,23 @@ export default function Orbit({ crewMission = false }){
   return <main className={s.space}><div className={s.panel}>
     <Link href="/expedition">Back to Expedition</Link>
     <h1>Shared Galaxy</h1>
-    {crewMission
-      ? <><h2>First mission: find your crew</h2><p>Search for a skill your project needs, then open a public profile to see what that person has made.</p></>
-      : <p>Explore public GO profiles. Some game makers also share a home planet as an Expedition beacon.</p>}
+    {mission
+      ? <section className={s.mission} aria-labelledby="galaxy-mission">
+          <span>{mission.group} / {mission.station}</span>
+          <h2 id="galaxy-mission">First mission: {mission.mission.charAt(0).toLowerCase() + mission.mission.slice(1)}</h2>
+          <p>{mission.brief}</p>
+          <ol>{mission.steps.map(step => <li key={step}>{step}</li>)}</ol>
+          <div className={s.missionActions}><Link href={mission.href}>{mission.action}</Link>
+            {mission.secondary && <Link href={mission.secondary.href}>{mission.secondary.label}</Link>}</div>
+        </section>
+      : <p>Pick a route based on what you want to do today, or browse public GO profiles below.</p>}
+    <details className={s.routeChart} open={!mission ? true : undefined}>
+      <summary>{mission ? "Chart a different route" : "Choose a Galaxy route"}</summary>
+      <nav aria-label="Galaxy routes">{Object.entries(expeditionCourses).map(([id, course]) =>
+        <Link key={id} href={expeditionGalaxyHref(id)} aria-current={id === missionId ? "page" : undefined}>
+          <strong>{course.station}</strong><span>{course.reply}</span>
+        </Link>)}</nav>
+    </details>
     <label className={s.search}>Search the Galaxy
       <input type="search" value={query} onChange={event=>{setQuery(event.target.value);setLimit(24);}} placeholder="Name, skill, or home planet"/>
     </label>

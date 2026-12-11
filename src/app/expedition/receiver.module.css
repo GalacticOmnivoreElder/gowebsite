@@ -73,3 +73,5 @@
 .skillStar{font-size:24px;flex:none;color:#98bdc4}
 .skillNode[data-earned=true]{border-color:#7ef0d9;background:#0d4549}
 .skillNode[data-earned=true] .skillStar{color:#b6fff1;text-shadow:0 0 14px #7ef0d9}
+
+.instrument .courseGroup{border:1px solid #31565d;margin:8px 0;padding:5px 10px 10px;min-width:0}.courseGroup legend{font-size:.75rem;font-weight:700;color:#a7e8de;padding:0 4px}.missionBrief p{margin-bottom:0}

@@ -97,9 +97,21 @@ async function board(page) {
     assert.equal(await page.evaluate(key => sessionStorage.getItem(key), courseKey), null);
     assert.equal(await page.evaluate(() => sessionStorage.getItem("go.expedition.guestNotice")), null);
     assert.deepEqual(desktop.errors, []);
-    await page.close();
     console.log("PASS desktop: keyboard tuning, airlock, bridge, Notice completion lights the chart once, resume, reroute, reset");
 
+    const { expeditionCourses, expeditionGalaxyHref } = await import("../src/lib/expedition-courses.mjs");
+    await page.goto(origin + "/expedition/orbit");
+    const chart = page.getByRole("navigation", { name: "Galaxy routes" });
+    await expect(chart.getByRole("link")).toHaveCount(9);
+    for (const [id, course] of Object.entries(expeditionCourses)) {
+      await page.goto(origin + expeditionGalaxyHref(id));
+      const mission = page.getByRole("region", { name: /First mission:/ });
+      await expect(mission.getByRole("link", { name: course.action, exact: true })).toHaveAttribute("href", course.href);
+      await expect(page.getByRole("searchbox", { name: "Search the Galaxy" })).toBeVisible();
+    }
+    console.log("PASS all nine Galaxy routes: correct missions, platform handoffs and public search");
+
+    await page.close();
     const phone = await open(browser, { width: 390, height: 844 }, { signal: true, motion: "reduce" });
     await choose(phone.page, /here to explore/);
     await board(phone.page);
