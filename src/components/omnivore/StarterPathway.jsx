@@ -5,9 +5,10 @@ import Link from 'next/link';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/firebase';
 import { starterLessons } from '@/content/evergreen-curriculum.mjs';
+import { noticeMission, readGuestNotice, saveGuestNotice } from '@/lib/expedition-notice.mjs';
 import { applyLearningEvent, learningSummary, validateLearningEvent } from '@/lib/omnivore-progress.mjs';
 
-export default function StarterPathway({ requestedLesson, onProgress }) {
+export default function StarterPathway({ requestedLesson, onProgress, fromExpedition = false }) {
   const [index, setIndex] = useState(null);
   const [summary, setSummary] = useState(learningSummary);
   const [access, setAccess] = useState(false);
@@ -33,7 +34,13 @@ export default function StarterPathway({ requestedLesson, onProgress }) {
     setSummary(learningSummary()); setAccess(false); setLoading(true); setBusy(false);
     setEvidence(''); setReflection(''); setApproach(''); setShare(false); setPublicSummary(''); setMessage(''); setError('');
     try {
-      if (!user) return;
+      if (!user) {
+        if (fromExpedition && readGuestNotice()) {
+          local.current = { completedLessons: [noticeMission.id], xp: noticeMission.missionXp, badges: [noticeMission.badgeId] };
+          setSummary(learningSummary(local.current));
+        }
+        return;
+      }
       const token = await user.getIdToken();
       const response = await fetch('/api/learning-signal', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal: AbortSignal.timeout(6000) });
       const payload = await response.json();
@@ -43,7 +50,7 @@ export default function StarterPathway({ requestedLesson, onProgress }) {
       } else setMessage('Saved progress is unavailable. Notice is available for this visit.');
     } catch { if (version === generation.current) setMessage('Saved progress is unavailable. Notice is available for this visit.'); }
     finally { if (version === generation.current) setLoading(false); }
-  }), []);
+  }), [fromExpedition]);
   useEffect(() => {
     if (requestedLesson && !submitting.current) setIndex(0);
     // The request is an explicit action from the instructor.
@@ -99,7 +106,8 @@ export default function StarterPathway({ requestedLesson, onProgress }) {
       local.current = persisted ? { ...local.current, ...result.summary } : result.data;
       setSummary(result.summary);
       if (persisted) onProgress?.(result.summary);
-      setMessage(`${lesson.badgeTitle} · ${lesson.skillTitle} · ${result.xpAwarded} XP awarded. ${persisted ? 'Saved to your Passport.' : 'Saved for this visit only. Your Passport has not been updated.'}${result.summary.pathwayComplete ? ' Starter Game Maker complete!' : ''}`);
+      const markedOnBridge = fromExpedition && !user && lesson.id === noticeMission.id && saveGuestNotice(result.summary.completedLessons);
+      setMessage(`${lesson.badgeTitle} · ${lesson.skillTitle} · ${result.xpAwarded} XP awarded. ${persisted ? 'Saved to your Passport.' : markedOnBridge ? 'Marked on the bridge chart for this browser tab. Your Passport has not been updated.' : 'Saved for this visit only. Your Passport has not been updated.'}${result.summary.pathwayComplete ? ' Starter Game Maker complete!' : ''}`);
     } catch { setError('This mission could not be completed. Your writing is still here; please try again.'); }
     finally { if (version === generation.current) { submitting.current = false; setBusy(false); } }
   }
@@ -142,6 +150,7 @@ export default function StarterPathway({ requestedLesson, onProgress }) {
           <button disabled={busy || loading} type="submit">{busy ? 'Saving…' : summary.completedLessons.includes(lesson.id) ? 'Confirm completion (no extra XP)' : 'Mark this step complete'}</button>
         </form>
       </>}
+      {fromExpedition && lesson.id === noticeMission.id && summary.completedLessons.includes(noticeMission.id) && <p><Link href="/expedition">Return to the bridge →</Link></p>}
       {summary.completedLessons.includes(lesson.id) && <p>{index < 5 ? <button type="button" disabled={busy} onClick={() => open(index + 1)}>Next step: {lesson.nextRouteLabel}</button> : <Link href="/projects">Explore GO Projects</Link>}</p>}
     </article>}
     <p id="starter-error" role="alert">{error}</p><p role="status">{message}</p>

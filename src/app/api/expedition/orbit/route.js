@@ -3,22 +3,48 @@ import { adminDb } from "@/lib/firebase-admin";
 import { getRequestUser } from "@/lib/auth-utils";
 import { buildCvFromProfile } from "@/lib/cv-generator";
 
+import { isGalaxyProfilePublic } from "@/lib/expedition-galaxy.mjs";
+
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  const users = adminDb.collection("users");
+  const cvs = adminDb.collection("go_cvs");
   const logs = adminDb.collection("expedition_logs");
-  const [accounts, orbit, origins, beacons] = await Promise.all([
-    adminDb.collection("users").count().get(), logs.where("signal", "==", true).count().get(),
-    logs.where("originLogged", "==", true).count().get(), logs.where("beacon", "==", true).limit(36).get(),
+  const [publicUsers, visibleCvs, beacons] = await Promise.all([
+    users.where("profilePrivacy", "==", "public").select("username", "skills", "profilePrivacy").get(),
+    cvs.where("visibility_public", "==", true).select("visibility_public", "status").get(),
+    logs.where("beacon", "==", true).select("planet").get(),
   ]);
-  const pilots = await Promise.all(beacons.docs.map(async doc => {
-    const [user, cv, learning] = await adminDb.getAll(...["users","go_cvs","omnivore_progress"].map(name => adminDb.collection(name).doc(doc.id)));
-    if (user.data()?.profilePrivacy !== "public" || cv.data()?.status !== "active" || cv.data()?.visibility_public !== true) return null;
-    return { id: doc.id, name: user.data()?.username || "GO explorer", planet: doc.data().planet,
-      stage: learning.data()?.completedLessons?.length ? "Learning mission completed" : "Passport active" };
-  }));
-  return NextResponse.json({ accounts: accounts.data().count, orbit: orbit.data().count, origins: origins.data().count, pilots: pilots.filter(Boolean) },
-    {headers: {"Cache-Control":"no-store"}});
+  const userMap = new Map(publicUsers.docs.map(doc => [doc.id, doc]));
+  const cvMap = new Map(visibleCvs.docs.filter(doc => doc.data().status === "active").map(doc => [doc.id, doc]));
+  async function getFields(collection, ids, fieldMask) {
+    const docs = [];
+    for (let i = 0; i < ids.length; i += 100) {
+      docs.push(...await adminDb.getAll(...ids.slice(i, i + 100).map(id => collection.doc(id)), { fieldMask }));
+    }
+    return docs.filter(doc => doc.exists);
+  }
+  const [additionalUsers, additionalCvs] = await Promise.all([
+    getFields(users, [...cvMap.keys()].filter(id => !userMap.has(id)), ["username", "skills", "profilePrivacy"]),
+    getFields(cvs, [...userMap.keys()].filter(id => !cvMap.has(id)), ["visibility_public", "status"]),
+  ]);
+  for (const doc of additionalUsers) userMap.set(doc.id, doc);
+  for (const doc of additionalCvs) cvMap.set(doc.id, doc);
+  const planets = new Map(beacons.docs.map(doc => [doc.id, doc.data().planet]));
+  const pilots = [...userMap.values()].flatMap(doc => {
+    const user = doc.data();
+    const cv = cvMap.get(doc.id)?.data();
+    if (!isGalaxyProfilePublic(user, cv)) return [];
+    const planet = planets.get(doc.id);
+    return [{
+      id: doc.id,
+      name: typeof user.username === "string" && user.username.trim() ? user.username.trim() : "GO explorer",
+      skills: Array.isArray(user.skills) ? user.skills.filter(skill => typeof skill === "string" && skill.trim()).slice(0, 12) : [],
+      planet: user.profilePrivacy === "public" && cv && typeof planet === "string" ? planet : null,
+    }];
+  }).sort((a,b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  return NextResponse.json({ pilots }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request) {

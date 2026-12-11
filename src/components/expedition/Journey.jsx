@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "@/firebase";
+import { readGuestNotice } from "@/lib/expedition-notice.mjs";
 
 const guestKey = "go.guestExpedition.signal";
 export const destinations = [
@@ -27,7 +28,10 @@ export function useJourney() {
           const response = await fetch("/api/expedition", { headers: { Authorization: "Bearer " + await user.getIdToken() }, cache: "no-store" });
           if (!response.ok) throw Error();
           data = await response.json();
-        } else data = { signal: localStorage.getItem(guestKey) === "yes" };
+        } else {
+          const noticeCompleted = readGuestNotice();
+          data = { signal: localStorage.getItem(guestKey) === "yes", noticeCompleted, learning: noticeCompleted };
+        }
         if (version === generation) setState({ ...data, displayName: data.displayName || user?.displayName, uid: user?.uid || null });
       } catch { if (version === generation) setError("Your expedition log could not be loaded. Reload to retry."); }
     });

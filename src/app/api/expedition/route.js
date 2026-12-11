@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
 import { getRequestUser } from "@/lib/auth-utils";
+import { hasCompletedNotice } from "@/lib/expedition-notice.mjs";
 
 export async function GET(request) {
   const user = await getRequestUser(request);
@@ -14,6 +15,7 @@ export async function GET(request) {
     signal: signal.data()?.signal === true,
     onboarding: profile.data()?.onboarding_completed === true,
     learning: Boolean(learning.data()?.completedLessons?.length),
+    noticeCompleted: hasCompletedNotice(learning.data()?.completedLessons),
     passport: cv.data()?.status === "active",
   }, { headers: { "Cache-Control": "private, no-store" } });
 }

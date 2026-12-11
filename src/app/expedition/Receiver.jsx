@@ -50,6 +50,7 @@ export default function Receiver() {
   return <main className={s.bridge}>
     <header><strong>GO / Expedition</strong><div className={s.headerActions}><button type="button" onClick={() => {
       if (!state?.uid) { window.location.assign("/expedition/restart"); return; }
+      sessionStorage.removeItem("go.expedition.course");
       setCaptured(false);
       setFrequency(64);
       setPhase(0);

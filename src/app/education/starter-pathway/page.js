@@ -10,13 +10,14 @@ export const metadata = createMetadata({
   path: "/education/starter-pathway",
 });
 
-export default function StarterCoursePage() {
+export default async function StarterCoursePage({ searchParams }) {
+  const fromExpedition = (await searchParams)?.from === "expedition";
   return (
     <main className="container mx-auto max-w-6xl px-4 py-12 md:py-16">
       <Link href="/education?format=course" className="text-primary underline underline-offset-4">Back to courses</Link>
       <h1 className="my-6 text-3xl font-bold md:text-4xl">{learningCatalog.starterPathway.title}</h1>
       <LearningCategoryNav activeItem="Courses" className="mb-10" />
-      <StarterPathway />
+      <StarterPathway fromExpedition={fromExpedition} />
     </main>
   );
 }

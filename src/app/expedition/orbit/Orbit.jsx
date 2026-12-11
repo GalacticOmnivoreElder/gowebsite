@@ -4,6 +4,7 @@ import Link from "next/link";
 import { auth } from "@/firebase";
 import { useJourney } from "@/components/expedition/Journey";
 import s from "./orbit.module.css";
+import { searchGalaxy } from "@/lib/expedition-galaxy.mjs";
 
 const empty = {planet:"",story:"",goal:"",beacon:false};
 const key = "go.expedition.pendingOrigin";
@@ -46,7 +47,9 @@ function Origin({state, refresh}) {
     <div role="status">{saved?<Link href="/profile/cv">Origin recorded · Open your Passport ↗</Link>:status}</div>
   </form>;
 }
-export default function Orbit(){
+export default function Orbit({ crewMission = false }){
+  const [query,setQuery] = useState("");
+  const [limit,setLimit] = useState(24);
   const {state,error}=useJourney();
   const [sky,setSky]=useState(null);
   const [failed,setFailed]=useState(false);
@@ -57,12 +60,26 @@ export default function Orbit(){
     fetch("/api/expedition/orbit",{signal:controller.signal}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(setSky).catch(()=>{if(!controller.signal.aborted)setFailed(true);});
     return ()=>controller.abort();
   },[revision]);
+  const matches = searchGalaxy(sky?.pilots ?? [], query);
   return <main className={s.space}><div className={s.panel}>
-    <Link href="/expedition">← Receiver</Link><h1>Shared orbit</h1><p>The Galactic Omnivore is on approach. Follow a crew beacon to meet the game maker behind it.</p>
-    <div className={s.sky}><img className={s.ship} src="/galactic-omnivore-skull-v1-192.png" alt="Galactic Omnivore approaching orbit"/>
-      <div className={s.beacons}>{sky?.pilots.map(p=><Link key={p.id} href={"/user/"+encodeURIComponent(p.id)}><b>● {p.planet}</b>{p.name}<small>{p.stage}</small></Link>)}</div>
+    <Link href="/expedition">Back to Expedition</Link>
+    <h1>Shared Galaxy</h1>
+    {crewMission
+      ? <><h2>First mission: find your crew</h2><p>Search for a skill your project needs, then open a public profile to see what that person has made.</p></>
+      : <p>Explore public GO profiles. Some game makers also share a home planet as an Expedition beacon.</p>}
+    <label className={s.search}>Search the Galaxy
+      <input type="search" value={query} onChange={event=>{setQuery(event.target.value);setLimit(24);}} placeholder="Name, skill, or home planet"/>
+    </label>
+    <div className={s.sky}>
+      <img className={s.ship} src="/galactic-omnivore-skull-v1-192.png" alt="Galactic Omnivore approaching orbit"/>
+      <div className={s.beacons}>{matches.slice(0,limit).map(p=><Link key={p.id} href={"/user/"+encodeURIComponent(p.id)}>
+        <b>{p.name}</b>{p.planet && <span>{p.planet}</span>}{p.skills.length > 0 && <small>{p.skills.slice(0,3).join(" · ")}</small>}
+      </Link>)}</div>
     </div>
-    {failed?<p role="status">Orbit telemetry unavailable. <button onClick={()=>refresh(x=>x+1)}>Retry</button></p>:sky?<><p><b>{sky.accounts}</b> registered accounts · <b>{sky.orbit}</b> crew signals recovered · <b>{sky.origins}</b> origins recorded</p>{!sky.pilots.length && <p>No public crew beacons in view.</p>}</>:<p>Scanning orbit…</p>}
+    {failed ? <p role="status">Galaxy profiles unavailable. <button onClick={()=>refresh(x=>x+1)}>Retry</button></p>
+      : sky ? <p role="status">{matches.length ? matches.length + (matches.length === 1 ? " public profile" : " public profiles") : query.trim() ? "No public profiles match that search." : "No public profiles in view yet."}</p>
+      : <p role="status">Scanning the Galaxy.</p>}
+    {!failed && matches.length > limit && <p><button type="button" onClick={()=>setLimit(value=>value+24)}>Show more profiles</button></p>}
     {state?<Origin key={state.uid || "guest"} state={state} refresh={()=>refresh(x=>x+1)}/>:<p>{error || "Opening ship’s log…"}</p>}
   </div></main>;
 }
