@@ -20,35 +20,25 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import Link from "next/link";
 import { auth } from "@/firebase";
+import { adminUserMembershipStatus, emptyAdminUserFilters, filterAdminUsers, loadAdminUsers } from "@/lib/admin-users.mjs";
 import { format } from "date-fns";
 import { UserPlus } from "lucide-react";
-
-const emptyFilters = { uid: "", name: "", email: "", joinedFrom: "", joinedTo: "", role: "all", status: "all", tier: "all", mentor: "all", visibility: "all" };
 
 export default function UsersPage() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
   const [actionLoading, setActionLoading] = useState(null);
   const [reasons, setReasons] = useState({});
   const [message, setMessage] = useState("");
-  const [filters, setFilters] = useState(emptyFilters);
+  const [filters, setFilters] = useState(emptyAdminUserFilters);
   const setFilter = (key, value) => setFilters((current) => ({ ...current, [key]: value }));
-  const statuses = [...new Set(users.map((user) => user.isMember ? (user.subscriptionStatus || "Active") : "Inactive"))].sort();
-  const filteredUsers = users.filter((user) => {
-    const joined = user.joined ? new Date(user.joined) : null;
-    const joinedDay = joined && !Number.isNaN(joined.getTime()) ? format(joined, "yyyy-MM-dd") : "";
-    const status = user.isMember ? (user.subscriptionStatus || "Active") : "Inactive";
-    return (!filters.uid.trim() || user.id === filters.uid.trim())
-      && String(user.name || "").toLowerCase().includes(filters.name.trim().toLowerCase())
-      && String(user.email || "").toLowerCase().includes(filters.email.trim().toLowerCase())
-      && (!filters.joinedFrom || (joinedDay && joinedDay >= filters.joinedFrom))
-      && (!filters.joinedTo || (joinedDay && joinedDay <= filters.joinedTo))
-      && (filters.role === "all" || (user.isAdmin ? "admin" : "user") === filters.role)
-      && (filters.status === "all" || status === filters.status)
-      && (filters.tier === "all" || (user.membershipTier || "unassigned") === filters.tier)
-      && (filters.mentor === "all" || (user.mentorStatus || "none") === filters.mentor)
-      && (filters.visibility === "all" || (user.mentorPublicProfileEnabled === true ? "public" : "hidden") === filters.visibility);
+  const statuses = [...new Set(users.map(adminUserMembershipStatus))].sort();
+  const filteredUsers = filterAdminUsers(users, filters, (value) => {
+    const date = value ? new Date(value) : null;
+    return date && !Number.isNaN(date.getTime()) ? format(date, "yyyy-MM-dd") : "";
   });
 
   // Single server-side read. Membership comes from the server's shared resolver,
@@ -57,15 +47,15 @@ export default function UsersPage() {
   const fetchUsers = useCallback(async () => {
     try {
       setLoading(true);
-      const token = await auth.currentUser.getIdToken();
-      const response = await fetch("/api/admin/users", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!response.ok) throw new Error("Failed to fetch users");
-      const data = await response.json();
-      setUsers(data.users || []);
+      setLoadError(null);
+      setUsers(await loadAdminUsers(auth));
     } catch (error) {
-      console.error("Error fetching users:", error);
+      setUsers([]);
+      setLoadError({
+        code: error.code,
+        message: ["sign-in", "verify-email", "forbidden", "unavailable"].includes(error.code)
+          ? error.message : "Could not load users. Try Refresh.",
+      });
     } finally {
       setLoading(false);
     }
@@ -179,10 +169,20 @@ export default function UsersPage() {
       </div>
       {message ? <p role="status" className="rounded-md border p-3 text-sm">{message}</p> : null}
 
+      {loadError ? (
+        <div role="alert" className="space-y-2 rounded-md border p-4">
+          <p>{loadError.message}</p>
+          {loadError.code === "verify-email" ? (
+            <Link className="underline" href="/verify-email?redirect=%2Fadmin%2Fusers">Verify email</Link>
+          ) : loadError.code === "sign-in" ? (
+            <Link className="underline" href="/login?redirect=%2Fadmin%2Fusers">Sign in</Link>
+          ) : null}
+        </div>
+      ) : <>
       <section aria-label="Filter users" className="space-y-4 rounded-md border border-border p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold">Filter users</h2>
-          <Button variant="outline" size="sm" onClick={() => setFilters(emptyFilters)}>Clear filters</Button>
+          <Button variant="outline" size="sm" onClick={() => setFilters(emptyAdminUserFilters)}>Clear filters</Button>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {[{ key: "uid", label: "Firebase user ID", type: "search" }, { key: "name", label: "Name", type: "text" }, { key: "email", label: "Email", type: "text" }, { key: "joinedFrom", label: "Joined from", type: "date" }, { key: "joinedTo", label: "Joined to", type: "date" }].map(({ key, label, type }) => (
@@ -233,7 +233,7 @@ export default function UsersPage() {
           </TableHeader>
           <TableBody>
             {filteredUsers.length === 0 ? (
-              <TableRow><TableCell colSpan={10} className="py-8 text-center text-muted-foreground">No users match the selected filters.</TableCell></TableRow>
+              <TableRow><TableCell colSpan={10} className="py-8 text-center text-muted-foreground">{users.length === 0 ? "There are no user accounts to show." : "No users match the selected filters."}</TableCell></TableRow>
             ) : filteredUsers.map((user) => (
               <TableRow key={user.id}>
                 <TableCell className="font-medium"><div>{user.name}</div>
@@ -370,6 +370,7 @@ export default function UsersPage() {
           </TableBody>
         </Table>
       </div>
+      </>}
     </div>
   );
 }
