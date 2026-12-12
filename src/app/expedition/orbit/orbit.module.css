@@ -3,3 +3,16 @@
 
 .search{display:grid;gap:6px;max-width:36rem;font-weight:600}.search input{padding:10px 14px;border:1px solid #526d76;border-radius:8px;background:#122435;color:#e2eeed;width:100%}.beacons a{min-width:min(100%,12rem)}
 .mission{margin:20px 0;padding:16px;border:1px solid #38525d;border-left:3px solid #89dcbd;border-radius:8px;background:#132638}.mission h2{font-size:clamp(1.45rem,4vw,2rem)}.mission ol{padding-left:24px;list-style:decimal}.missionActions{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}.routeChart{margin:0 0 20px}.routeChart summary{cursor:pointer;padding:9px 0}.routeChart nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:8px}.routeChart nav a{display:flex;flex-direction:column;padding:10px;border:1px solid #38525d;border-radius:8px;overflow-wrap:anywhere}.routeChart nav a[aria-current]{border-color:#89dcbd}.routeChart nav span{font-size:.87rem;color:#bacfd6}
+
+/* Navigable profile stars and a native, keyboard-dismissable preview. */
+.beacons{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,105px),1fr));gap:20px 10px;list-style:none;padding:0;margin:0}
+.profileStar{--star-color:#7cf7d7;display:grid;justify-items:center;align-content:start;gap:8px;width:100%;min-width:0;color:#e2eeed;background:none;border:0;padding:4px;border-radius:12px;cursor:pointer}
+.profileStar[data-tone="1"]{--star-color:#a7b6ff}.profileStar[data-tone="2"]{--star-color:#ffbf8b}.profileStar[data-tone="3"]{--star-color:#8cdcff}
+.starOrb,.previewMark{width:64px;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;font-weight:800;font-size:1.15rem;color:#ebfffb;border:1px solid var(--star-color,#7cf7d7);background:radial-gradient(circle at 32% 28%,#305672,#111e33 72%);box-shadow:0 0 16px #7bd9e232;line-height:1}
+.profileStar:hover .starOrb,.profileStar:focus-visible .starOrb{box-shadow:0 0 17px var(--star-color)}.profileStar:focus-visible{outline:2px solid var(--star-color);outline-offset:1px}
+.starName{text-align:center;font-size:.82rem;font-weight:650;overflow-wrap:anywhere;line-height:1.28}
+.profilePreview{width:min(calc(100% - 28px),450px);max-height:min(85dvh,600px);overflow:auto;border-radius:16px;border:1px solid #54818b;background:#132638;color:#e2eeed;padding:21px;margin:auto}
+.profilePreview::backdrop{background:#040b15cc}.profilePreview h2{font-size:1.55rem;overflow-wrap:anywhere}.previewHeader{display:flex;justify-content:space-between;align-items:start;gap:12px;margin-bottom:12px}
+.closePreview{width:44px;height:44px;border:1px solid #618593;border-radius:50%;color:#e2eeed;background:#192f42;cursor:pointer;font-size:1.5rem;line-height:1}
+.homePlanet{color:#a8e7da}.profilePreview h3{margin-top:10px}.skills{display:flex;flex-wrap:wrap;gap:7px;padding:0;margin:6px 0 16px;list-style:none}.skills li{font-size:.82rem;border:1px solid #517482;border-radius:999px;padding:3px 8px;overflow-wrap:anywhere}.fullProfile{display:inline-block;margin-top:9px;padding:10px 12px;border-radius:6px;color:#102620;background:#a3e9d3;font-weight:700}.closePreview:focus-visible,.fullProfile:focus-visible{outline:3px solid #b9fff2;outline-offset:4px}
+@media(max-width:480px){.beacons{grid-template-columns:repeat(auto-fill,minmax(min(100%,77px),1fr));gap:13px 6px}.starOrb{width:54px}.starName{font-size:.76rem}}

@@ -1,10 +1,10 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { auth } from "@/firebase";
 import { useJourney } from "@/components/expedition/Journey";
 import s from "./orbit.module.css";
-import { searchGalaxy } from "@/lib/expedition-galaxy.mjs";
+import { galaxyInitials, searchGalaxy } from "@/lib/expedition-galaxy.mjs";
 import { expeditionCourses, expeditionGalaxyHref, getExpeditionCourse } from "@/lib/expedition-courses.mjs";
 
 const empty = {planet:"",story:"",goal:"",beacon:false};
@@ -48,7 +48,26 @@ function Origin({state, refresh}) {
     <div role="status">{saved?<Link href="/profile/cv">Origin recorded · Open your Passport ↗</Link>:status}</div>
   </form>;
 }
+function ProfilePreview({profile, dialog, onClose}) {
+  return <dialog ref={dialog} onClose={onClose} className={s.profilePreview} aria-labelledby="galaxy-profile-name">
+    {profile && <>
+      <div className={s.previewHeader}><span className={s.previewMark} aria-hidden="true">{galaxyInitials(profile.name)}</span>
+        <button type="button" autoFocus className={s.closePreview} onClick={()=>dialog.current.close()} aria-label="Close profile preview">×</button>
+      </div>
+      <h2 id="galaxy-profile-name">{profile.name}</h2>
+      {profile.planet && <p className={s.homePlanet}>Home planet: {profile.planet}</p>}
+      {profile.bio && <p>{profile.bio}</p>}
+      {profile.skills.length > 0 && <><h3>Skills</h3><ul className={s.skills}>{profile.skills.map((skill, index)=><li key={skill+index}>{skill}</li>)}</ul></>}
+      {!profile.bio && !profile.skills.length && !profile.planet && <p>Open the full profile to learn more.</p>}
+      <Link className={s.fullProfile} href={"/user/"+encodeURIComponent(profile.id)}>View full profile <span aria-hidden="true">↗</span></Link>
+    </>}
+  </dialog>;
+}
+
 export default function Orbit({ missionId = null }){
+  const dialog = useRef(null);
+  const [selectedProfile, setSelectedProfile] = useState(null);
+  useEffect(()=>{if (selectedProfile && !dialog.current.open) dialog.current.showModal();},[selectedProfile]);
   const mission = getExpeditionCourse(missionId);
   const [query,setQuery] = useState("");
   const [limit,setLimit] = useState(24);
@@ -88,14 +107,19 @@ export default function Orbit({ missionId = null }){
     </label>
     <div className={s.sky}>
       <img className={s.ship} src="/galactic-omnivore-skull-v1-192.png" alt="Galactic Omnivore approaching orbit"/>
-      <div className={s.beacons}>{matches.slice(0,limit).map(p=><Link key={p.id} href={"/user/"+encodeURIComponent(p.id)}>
-        <b>{p.name}</b>{p.planet && <span>{p.planet}</span>}{p.skills.length > 0 && <small>{p.skills.slice(0,3).join(" · ")}</small>}
-      </Link>)}</div>
+      <ul className={s.beacons} aria-label="Public profiles">{matches.slice(0,limit).map((profile,index)=><li key={profile.id}>
+        <button type="button" className={s.profileStar} data-tone={index%4} aria-haspopup="dialog"
+          onClick={()=>setSelectedProfile(profile)}>
+          <span className={s.starOrb} aria-hidden="true">{galaxyInitials(profile.name)}</span>
+          <span className={s.starName}>{profile.name}</span>
+        </button>
+      </li>)}</ul>
     </div>
     {failed ? <p role="status">Galaxy profiles unavailable. <button onClick={()=>refresh(x=>x+1)}>Retry</button></p>
       : sky ? <p role="status">{matches.length ? matches.length + (matches.length === 1 ? " public profile" : " public profiles") : query.trim() ? "No public profiles match that search." : "No public profiles in view yet."}</p>
       : <p role="status">Scanning the Galaxy.</p>}
     {!failed && matches.length > limit && <p><button type="button" onClick={()=>setLimit(value=>value+24)}>Show more profiles</button></p>}
+    <ProfilePreview profile={selectedProfile} dialog={dialog} onClose={()=>setSelectedProfile(null)}/>
     {state?<Origin key={state.uid || "guest"} state={state} refresh={()=>refresh(x=>x+1)}/>:<p>{error || "Opening ship’s log…"}</p>}
   </div></main>;
 }

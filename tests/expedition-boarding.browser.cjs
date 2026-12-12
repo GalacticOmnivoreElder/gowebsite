@@ -15,7 +15,7 @@ async function open(browser, viewport, { signal = false, legacyCourse, motion = 
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
     if (url.pathname === "/api/expedition/orbit") {
-      return route.fulfill({ json: { accounts: 0, orbit: 0, origins: 0, pilots: [{ id: "nova-test", name: "Nova", skills: ["Sound design"], planet: "Europa" }, {id: "pixel-test", name: "Pixel", skills: ["Art"], planet: null}] } });
+      return route.fulfill({ json: { accounts: 0, orbit: 0, origins: 0, pilots: [{ id: "nova-test", name: "Nova", skills: ["Sound design"], planet: "Europa", bio: "Makes sound for games." }, {id: "pixel-test", name: "Pixel", skills: ["Art"], planet: null}] } });
     }
     return route.continue();
   });
@@ -85,10 +85,20 @@ async function board(page) {
     await choose(page, /find people/, "bridge");
     await page.getByRole("link", { name: /Find a crew/ }).click();
     await expect(page.getByRole("heading", { name: "First mission: find your crew" })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Pixel/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Pixel" })).toBeVisible();
     await page.getByRole("searchbox", { name: "Search the Galaxy" }).fill("sound europa");
-    await expect(page.getByRole("link", { name: /Nova/ })).toHaveAttribute("href", "/user/nova-test");
-    await expect(page.getByRole("link", { name: /Pixel/ })).toHaveCount(0);
+    const nova = page.getByRole("button", { name: "Nova" });
+    await nova.focus();
+    await page.keyboard.press("Enter");
+    const preview = page.getByRole("dialog", { name: "Nova" });
+    await expect(preview).toBeVisible();
+    await expect(preview.getByText("Makes sound for games.")).toBeVisible();
+    await expect(preview.getByText("Sound design")).toBeVisible();
+    await expect(preview.getByRole("link", { name: "View full profile" })).toHaveAttribute("href", "/user/nova-test");
+    await page.keyboard.press("Escape");
+    await expect(preview).not.toBeVisible();
+    await expect(nova).toBeFocused();
+    await expect(page.getByRole("button", { name: "Pixel" })).toHaveCount(0);
     await page.getByRole("searchbox", { name: "Search the Galaxy" }).fill("unmatched");
     await expect(page.getByText("No public profiles match that search.")).toBeVisible();
     await page.getByRole("link", { name: "Back to Expedition" }).click();
@@ -118,6 +128,12 @@ async function board(page) {
     assert.ok(await phone.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await phone.page.getByRole("link", { name: /Explore the shared Galaxy/ }).click();
     await expect(phone.page.getByRole("heading", { name: "Shared Galaxy" })).toBeVisible();
+    await phone.page.getByRole("button", { name: "Pixel" }).click();
+    const mobilePreview = phone.page.getByRole("dialog", { name: "Pixel" });
+    await expect(mobilePreview).toBeVisible();
+    assert.ok(await phone.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await mobilePreview.getByRole("button", { name: "Close profile preview" }).click();
+    await expect(mobilePreview).not.toBeVisible();
     await phone.page.goBack();
     await expect(phone.page.getByRole("heading", { name: /Welcome aboard/ })).toBeVisible();
     assert.deepEqual(phone.errors, []);

@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { adminDb } from "@/lib/firebase-admin";
+import { adminAuth, adminDb } from "@/lib/firebase-admin";
 import { getRequestUser } from "@/lib/auth-utils";
 import { buildCvFromProfile } from "@/lib/cv-generator";
 
-import { isGalaxyProfilePublic } from "@/lib/expedition-galaxy.mjs";
+import { galaxyName, isGalaxyProfilePublic, publicGalaxyBio } from "@/lib/expedition-galaxy.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -11,8 +11,9 @@ export async function GET() {
   const users = adminDb.collection("users");
   const cvs = adminDb.collection("go_cvs");
   const logs = adminDb.collection("expedition_logs");
+  const publicFields = ["username", "skills", "profilePrivacy", "bio", "profileEditedAt", "isTest", "isTestAccount", "accountType"];
   const [publicUsers, visibleCvs, beacons] = await Promise.all([
-    users.where("profilePrivacy", "==", "public").select("username", "skills", "profilePrivacy").get(),
+    users.where("profilePrivacy", "==", "public").select(...publicFields).get(),
     cvs.where("visibility_public", "==", true).select("visibility_public", "status").get(),
     logs.where("beacon", "==", true).select("planet").get(),
   ]);
@@ -26,20 +27,28 @@ export async function GET() {
     return docs.filter(doc => doc.exists);
   }
   const [additionalUsers, additionalCvs] = await Promise.all([
-    getFields(users, [...cvMap.keys()].filter(id => !userMap.has(id)), ["username", "skills", "profilePrivacy"]),
+    getFields(users, [...cvMap.keys()].filter(id => !userMap.has(id)), publicFields),
     getFields(cvs, [...userMap.keys()].filter(id => !cvMap.has(id)), ["visibility_public", "status"]),
   ]);
   for (const doc of additionalUsers) userMap.set(doc.id, doc);
   for (const doc of additionalCvs) cvMap.set(doc.id, doc);
   const planets = new Map(beacons.docs.map(doc => [doc.id, doc.data().planet]));
-  const pilots = [...userMap.values()].flatMap(doc => {
+  const eligible = [...userMap.values()].filter(doc => isGalaxyProfilePublic(doc.data(), cvMap.get(doc.id)?.data()));
+  const identities = new Map();
+  for (let i = 0; i < eligible.length; i += 100) {
+    const { users: accounts } = await adminAuth.getUsers(eligible.slice(i, i + 100).map(doc => ({ uid: doc.id })));
+    for (const account of accounts) identities.set(account.uid, account);
+  }
+  const pilots = eligible.flatMap(doc => {
     const user = doc.data();
     const cv = cvMap.get(doc.id)?.data();
-    if (!isGalaxyProfilePublic(user, cv)) return [];
+    const name = galaxyName(user, cv, identities.get(doc.id));
+    if (!name) return [];
     const planet = planets.get(doc.id);
     return [{
       id: doc.id,
-      name: typeof user.username === "string" && user.username.trim() ? user.username.trim() : "GO explorer",
+      name,
+      bio: publicGalaxyBio(user),
       skills: Array.isArray(user.skills) ? user.skills.filter(skill => typeof skill === "string" && skill.trim()).slice(0, 12) : [],
       planet: user.profilePrivacy === "public" && cv && typeof planet === "string" ? planet : null,
     }];
