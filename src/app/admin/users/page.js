@@ -24,7 +24,7 @@ import { auth } from "@/firebase";
 import { format } from "date-fns";
 import { UserPlus } from "lucide-react";
 
-const emptyFilters = { name: "", email: "", joinedFrom: "", joinedTo: "", role: "all", status: "all", tier: "all", mentor: "all", visibility: "all" };
+const emptyFilters = { uid: "", name: "", email: "", joinedFrom: "", joinedTo: "", role: "all", status: "all", tier: "all", mentor: "all", visibility: "all" };
 
 export default function UsersPage() {
   const [users, setUsers] = useState([]);
@@ -39,7 +39,8 @@ export default function UsersPage() {
     const joined = user.joined ? new Date(user.joined) : null;
     const joinedDay = joined && !Number.isNaN(joined.getTime()) ? format(joined, "yyyy-MM-dd") : "";
     const status = user.isMember ? (user.subscriptionStatus || "Active") : "Inactive";
-    return String(user.name || "").toLowerCase().includes(filters.name.trim().toLowerCase())
+    return (!filters.uid.trim() || user.id === filters.uid.trim())
+      && String(user.name || "").toLowerCase().includes(filters.name.trim().toLowerCase())
       && String(user.email || "").toLowerCase().includes(filters.email.trim().toLowerCase())
       && (!filters.joinedFrom || (joinedDay && joinedDay >= filters.joinedFrom))
       && (!filters.joinedTo || (joinedDay && joinedDay <= filters.joinedTo))
@@ -184,10 +185,11 @@ export default function UsersPage() {
           <Button variant="outline" size="sm" onClick={() => setFilters(emptyFilters)}>Clear filters</Button>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {[{ key: "name", label: "Name", type: "text" }, { key: "email", label: "Email", type: "text" }, { key: "joinedFrom", label: "Joined from", type: "date" }, { key: "joinedTo", label: "Joined to", type: "date" }].map(({ key, label, type }) => (
+          {[{ key: "uid", label: "Firebase user ID", type: "search" }, { key: "name", label: "Name", type: "text" }, { key: "email", label: "Email", type: "text" }, { key: "joinedFrom", label: "Joined from", type: "date" }, { key: "joinedTo", label: "Joined to", type: "date" }].map(({ key, label, type }) => (
             <label key={key} className="space-y-1 text-sm">
               <span>{label}</span>
-              <Input type={type} value={filters[key]} onChange={(event) => setFilter(key, event.target.value)} />
+              <Input type={type} value={filters[key]} onChange={(event) => setFilter(key, event.target.value)}
+                {...(key === "uid" ? { placeholder: "Paste the exact UID", spellCheck: false, autoCapitalize: "none", autoComplete: "off" } : {})} />
             </label>
           ))}
           {[
@@ -234,7 +236,9 @@ export default function UsersPage() {
               <TableRow><TableCell colSpan={10} className="py-8 text-center text-muted-foreground">No users match the selected filters.</TableCell></TableRow>
             ) : filteredUsers.map((user) => (
               <TableRow key={user.id}>
-                <TableCell className="font-medium">{user.name}</TableCell>
+                <TableCell className="font-medium"><div>{user.name}</div>
+                  <code className="mt-1 block select-all break-all text-xs font-normal text-muted-foreground" title="Firebase user ID">{user.id}</code>
+                </TableCell>
                 <TableCell>{user.email}</TableCell>
                 <TableCell>{formatJoined(user.joined)}</TableCell>
                 <TableCell>
