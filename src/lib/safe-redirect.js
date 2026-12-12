@@ -9,6 +9,8 @@ const ALLOWED_REDIRECT_ROOTS = new Set([
   "/events",
   "/games",
   "/membership",
+  "/matchmaking",
+  "/creator-projects",
   "/mentorship",
   "/onboarding",
   "/package",

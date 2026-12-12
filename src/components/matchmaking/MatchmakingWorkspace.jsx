@@ -90,7 +90,7 @@ export default function MatchmakingWorkspace() {
     finally { setBusy(false); }
   }
 
-  if (!signedIn) return <main className="container max-w-4xl px-4 py-12"><Card><CardHeader><CardTitle>GO Team Matchmaking</CardTitle></CardHeader><CardContent className="space-y-4"><p className="text-muted-foreground">Sign in to opt in, set your team goals, and review compatible creators.</p><Button asChild><Link href="/login?returnTo=%2Fmatchmaking">Sign in to continue</Link></Button></CardContent></Card></main>;
+  if (!signedIn) return <main className="container max-w-4xl px-4 py-12"><Card><CardHeader><CardTitle>GO Team Matchmaking</CardTitle></CardHeader><CardContent className="space-y-4"><p className="text-muted-foreground">Sign in to opt in, set your team goals, and review compatible creators.</p><Button asChild><Link href="/login?redirect=%2Fmatchmaking">Sign in to continue</Link></Button></CardContent></Card></main>;
   if (membershipRequired) return <main className="container max-w-4xl px-4 py-12"><Card><CardHeader><CardTitle>GO Team Matchmaking</CardTitle></CardHeader><CardContent className="space-y-4"><p className="text-muted-foreground">An active GO Community membership is required to find collaborators.</p><Button asChild><Link href="/membership">Explore membership</Link></Button></CardContent></Card></main>;
   if (!form || !data) return <main className="container max-w-5xl space-y-4 px-4 py-12" aria-labelledby="matchmaking-loading-heading">
     <h1 id="matchmaking-loading-heading" className="sr-only">GO Team Matchmaking</h1>
