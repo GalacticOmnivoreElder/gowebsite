@@ -1,16 +1,17 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { MailCheck } from "lucide-react";
 import MobxStore from "@/mobx";
+import { auth } from "@/firebase";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { safeInternalRedirect } from "@/lib/safe-redirect";
 
 function VerifyEmailContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const redirect = safeInternalRedirect(searchParams.get("redirect"));
   const deliveryUnavailable = searchParams.get("delivery") === "unavailable";
   const [state, setState] = useState("idle");
@@ -20,6 +21,7 @@ function VerifyEmailContent() {
       : ""
   );
   const cooldownTimer = useRef(null);
+  const [checking, setChecking] = useState(false);
 
   useEffect(
     () => () => {
@@ -28,11 +30,42 @@ function VerifyEmailContent() {
     []
   );
 
+  const confirm = async () => {
+    if (checking) return;
+    setChecking(true);
+    setMessage("");
+    try {
+      await auth.authStateReady();
+      const account = auth.currentUser;
+      if (!account || account.isAnonymous) {
+        router.replace("/login?redirect=" + encodeURIComponent(redirect));
+        return;
+      }
+      await account.reload();
+      if (account.emailVerified !== true) {
+        setMessage("Your email isn't verified yet. Open the link in your inbox, then try again.");
+        return;
+      }
+      await account.getIdToken(true);
+      router.replace(redirect);
+    } catch {
+      setMessage("Could not check verification. Please try again.");
+    } finally {
+      setChecking(false);
+    }
+  };
+
   const resend = async () => {
     if (state === "sending" || state === "cooldown") return;
     setState("sending");
     setMessage("");
     try {
+      await auth.authStateReady();
+      if (!auth.currentUser || auth.currentUser.isAnonymous) {
+        setMessage("Sign in to resend the verification email.");
+        setState("idle");
+        return;
+      }
       const result = await MobxStore.sendVerificationEmail({ redirect });
       setMessage(
         result.skipped
@@ -79,8 +112,8 @@ function VerifyEmailContent() {
                 ? "Email sent"
                 : "Resend verification"}
           </Button>
-          <Button asChild>
-            <Link href={redirect}>Continue</Link>
+          <Button type="button" onClick={confirm} disabled={checking}>
+            {checking ? "Checking…" : "I verified my email"}
           </Button>
         </div>
       </CardContent>

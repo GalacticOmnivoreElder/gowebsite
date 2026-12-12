@@ -22,7 +22,7 @@ test("Galaxy search can find later profiles and combine name, skill and beacon t
 
 test("directory keeps real handles and excludes only clear placeholders, test flags and inactive accounts", () => {
   const user = { profilePrivacy: "public", username: "Guest" };
-  const auth = { providerData: [{ providerId: "password" }] };
+  const auth = { emailVerified: true, providerData: [{ providerId: "password" }] };
   assert.equal(galaxyName(user, null, auth), null);
   assert.equal(galaxyName({ ...user, skills: ["Unity"] }, null, auth), "Guest");
   assert.equal(galaxyName({ ...user, username: "GAMERTAG" }, null, auth), "GAMERTAG");
@@ -32,6 +32,8 @@ test("directory keeps real handles and excludes only clear placeholders, test fl
   assert.equal(galaxyName({ ...user, username: "Named", isTestAccount: true }, null, auth), null);
   assert.equal(galaxyName({ ...user, username: "Named" }, null, null), null);
   assert.equal(galaxyName({ ...user, username: "Named" }, null, { ...auth, disabled: true }), null);
+  assert.equal(galaxyName({ ...user, username: "Named" }, null, { ...auth, emailVerified: false }), null);
+  assert.equal(galaxyName({ ...user, username: "Named" }, null, { ...auth, emailVerified: false, providerData: [{ providerId: "google.com" }] }), "Named");
   assert.equal(publicGalaxyBio({ bio: "a".repeat(151) }), null);
   assert.equal(galaxyInitials("Иван Кикерков"), "ИК");
 });

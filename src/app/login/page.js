@@ -29,6 +29,7 @@ import * as z from "zod";
 import Link from "next/link";
 import { useState, useEffect, Suspense } from "react";
 import MobxStore from "@/mobx";
+import { auth } from "@/firebase";
 import { observer } from "mobx-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -50,7 +51,7 @@ export const LoginForm = observer(() => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, loginWithEmail } = MobxStore;
-  const isAuthenticated = !!user;
+  const isAuthenticated = !!user && user.provider !== "anonymous";
 
   const [isLoading, setIsLoading] = useState(false);
   const [redirectTo, setRedirectTo] = useState("/profile");
@@ -81,6 +82,20 @@ export const LoginForm = observer(() => {
     },
   });
 
+  async function continueAfterEmailSignIn() {
+    const account = auth.currentUser;
+    if (account && !account.isAnonymous && account.emailVerified !== true) {
+      // Firebase may have verified the address in another tab while this session was open.
+      try { await account.reload(); } catch { /* Stay at verification unless confirmed. */ }
+      if (account.emailVerified !== true) {
+        router.push("/verify-email?redirect=" + encodeURIComponent(redirectTo));
+        return;
+      }
+      await account.getIdToken(true);
+    }
+    router.push(redirectTo);
+  }
+
   async function onSubmit(values) {
     const { email, password } = values;
     setIsLoading(true);
@@ -88,7 +103,8 @@ export const LoginForm = observer(() => {
 
     if (isAuthenticated) {
       setIsLoading(false);
-      router.push(redirectTo);
+      try { await continueAfterEmailSignIn(); }
+      catch { router.push("/verify-email?redirect=" + encodeURIComponent(redirectTo)); }
       return;
     }
 
@@ -98,8 +114,8 @@ export const LoginForm = observer(() => {
         password,
       });
       trackEvent("login_completed", { method: "email" });
+      await continueAfterEmailSignIn();
       setIsLoading(false);
-      router.push(redirectTo);
     } catch (error) {
       trackEvent("login_failed", {
         method: "email",

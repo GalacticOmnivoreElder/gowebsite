@@ -10,7 +10,8 @@ const DAILY_LIMIT = 5;
 
 export async function POST(request) {
   try {
-    const user = await getRequestUser(request);
+    // A password account needs its session to receive the verification link.
+    const user = await getRequestUser(request, { allowUnverifiedPassword: true });
     if (!user) {
       return NextResponse.json({ error: "Authentication required" }, { status: 401 });
     }

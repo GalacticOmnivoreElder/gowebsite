@@ -103,7 +103,7 @@ export function getEffectiveMembership(userData = {}, { admin = false, now = new
  *
  * Returns null when there is no valid token.
  */
-export async function getRequestUser(request) {
+export async function getRequestUser(request, { allowUnverifiedPassword = false } = {}) {
   const token = getTokenFromRequest(request);
   if (!token) return null;
 
@@ -113,6 +113,8 @@ export async function getRequestUser(request) {
   } catch (error) {
     return null;
   }
+
+  if (!allowUnverifiedPassword && decoded.firebase?.sign_in_provider === "password" && decoded.email_verified !== true) return null;
 
   let userData = {};
   try {

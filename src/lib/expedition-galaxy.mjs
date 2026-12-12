@@ -10,6 +10,8 @@ export function isGalaxyProfilePublic(user, cv) {
 export function galaxyName(user, cv, account) {
   if (!isGalaxyProfilePublic(user, cv) || !account || account.disabled) return null;
   if (!account.email && !account.phoneNumber && !account.providerData?.length) return null;
+  const providers = account.providerData?.map(provider => provider.providerId) ?? [];
+  if (providers.includes("password") && !providers.some(provider => provider !== "password" && provider !== "anonymous") && account.emailVerified !== true) return null;
   if (user.isTest === true || user.isTestAccount === true || user.accountType === "test") return null;
   const name = typeof user.username === "string" ? user.username.trim() : "";
   const key = name.normalize("NFKC").toLowerCase().replace(/\s+/g, " ");

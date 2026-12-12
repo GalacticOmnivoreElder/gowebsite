@@ -21,6 +21,7 @@ test("orbit lists explicitly public profiles past the old cap and withholds priv
       deleted: { username: "Deleted account", profilePrivacy: "public" },
       anonymous: { username: "Another guest", profilePrivacy: "public" },
       disabled: { username: "Disabled account", profilePrivacy: "public" },
+      unverified: { username: "Unverified account", profilePrivacy: "public" },
       viaPassport: { username: "Via Passport" },
     },
     go_cvs: {
@@ -57,6 +58,7 @@ test("orbit lists explicitly public profiles past the old cap and withholds priv
     return { users: ids.filter(({ uid }) => uid !== "deleted").map(({ uid }) => ({
       uid,
       disabled: uid === "disabled",
+      emailVerified: uid !== "unverified",
       providerData: uid === "anonymous" ? [] : [{ providerId: "password" }],
     })) };
   } };
@@ -69,5 +71,5 @@ test("orbit lists explicitly public profiles past the old cap and withholds priv
   assert.ok(pilots.some(p => p.id === "viaPassport"));
   assert.deepEqual(pilots.find(p => p.id === "published"), { id: "published", name: "Published", skills: ["Audio"], planet: "Europa", bio: "Makes sound for games." });
   assert.equal(pilots.find(p => p.id === "optedOut").planet, null);
-  for (const id of ["draft", "hidden", "unmarked", "placeholder", "qa", "deleted", "anonymous", "disabled"]) assert.ok(!pilots.some(p => p.id === id));
+  for (const id of ["draft", "hidden", "unmarked", "placeholder", "qa", "deleted", "anonymous", "disabled", "unverified"]) assert.ok(!pilots.some(p => p.id === id));
 });
