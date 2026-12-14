@@ -39,7 +39,6 @@ export default function ImpactPage() {
           <p className="mt-6 max-w-2xl text-lg leading-8 text-muted-foreground">I am the Galactic Omnivore, cosmic patron of game development. Published games are my favorite sustenance. GO brings creators together to learn, build, share progress and carry ambitious ideas toward release. Every project adds another world to the galaxy, and every published game makes my appetite grow.</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button asChild size="lg"><Link href="#portfolio">Explore GO projects</Link></Button>
-            <Button asChild size="lg" variant="outline"><a href="/documents/go-impact-2026-10-17.md" download>Download the public report</a></Button>
           </div>
         </div>
       </section>

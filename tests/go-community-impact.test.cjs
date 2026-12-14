@@ -25,3 +25,10 @@ test("card layout renders no dates and both public routes use it", () => {
   assert.match(impact,/<ImpactMetrics \/>/);
   assert.doesNotMatch(preview+impact,/Portfolio snapshot|Evidence reviewed|17 October 2026/);
 });
+
+test("public impact page keeps the stats and project link without the report download", () => {
+  const impact=fs.readFileSync("src/app/impact/page.js","utf8");
+  assert.match(impact,/href="#portfolio"/);
+  assert.match(impact,/<ImpactMetrics \/>/);
+  assert.doesNotMatch(impact,/Download the public report|go-impact-2026-10-17/);
+});
