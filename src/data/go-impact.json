@@ -1,34 +1,72 @@
 {
-  "updatedAt": "2026-10-18",
+  "updatedAt": "2026-12-14",
   "portfolioSnapshotAt": "2026-10-17",
+  "communitySnapshotAt": "2026-12-14",
   "metrics": [
     {
       "id": "projects",
       "value": 13,
-      "label": "Projects in our public portfolio",
-      "period": "Portfolio snapshot · 17 Oct 2026",
-      "note": "Games, learning, cultural work and community initiatives."
+      "label": "Public portfolio projects",
+      "note": "Games, learning and cultural projects.",
+      "source": "GO public project listings",
+      "asOf": "2026-10-17"
     },
     {
       "id": "completed-projects",
       "value": 7,
-      "label": "Marked completed",
-      "period": "Current portfolio status",
-      "note": "A portfolio label; it does not independently verify a game release."
+      "label": "Projects marked complete",
+      "note": "Completed in the portfolio, not necessarily released.",
+      "source": "GO public project listings",
+      "asOf": "2026-10-17"
     },
     {
       "id": "live-projects",
       "value": 5,
       "label": "Live projects",
-      "period": "Current portfolio status",
-      "note": "Projects currently listed as live on the GO website."
+      "note": "Projects listed as live on GO.",
+      "source": "GO public project listings",
+      "asOf": "2026-10-17"
     },
     {
       "id": "recruiting-projects",
       "value": 1,
-      "label": "Recruiting",
-      "period": "Current portfolio status",
-      "note": "A public listing currently welcoming collaborators."
+      "label": "Project recruiting",
+      "note": "Open to new collaborators.",
+      "source": "GO public project listings",
+      "asOf": "2026-10-17"
+    },
+    {
+      "id": "discord-members",
+      "value": 394,
+      "approximate": true,
+      "label": "Discord members",
+      "note": "Estimated size of the GO Discord server.",
+      "source": "Discord server aggregate count",
+      "asOf": "2026-12-14"
+    },
+    {
+      "id": "community-members",
+      "value": 15,
+      "label": "GO Community members",
+      "note": "Accounts with Community-tier access.",
+      "source": "GO platform membership records",
+      "asOf": "2026-12-14"
+    },
+    {
+      "id": "approved-mentors",
+      "value": 3,
+      "label": "Approved GO mentors",
+      "note": "Mentors approved by GO.",
+      "source": "GO platform mentor approvals",
+      "asOf": "2026-12-14"
+    },
+    {
+      "id": "active-businesses",
+      "value": 2,
+      "label": "Active Business accounts",
+      "note": "Accounts with active Business access.",
+      "source": "GO platform membership records",
+      "asOf": "2026-12-14"
     }
   ]
 }

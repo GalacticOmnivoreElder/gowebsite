@@ -41,16 +41,13 @@ export default function ImpactPage() {
             <Button asChild size="lg"><Link href="#portfolio">Explore GO projects</Link></Button>
             <Button asChild size="lg" variant="outline"><a href="/documents/go-impact-2026-10-17.md" download>Download the public report</a></Button>
           </div>
-          <p className="mt-6 text-sm text-muted-foreground">Portfolio snapshot checked 17 October 2026 · Page reviewed 18 October 2026</p>
         </div>
       </section>
 
       <div className="mx-auto max-w-7xl space-y-20 px-4 py-16 sm:px-6">
         <section aria-labelledby="numbers-heading">
-          <SectionTitle id="numbers-heading" eyebrow="A growing portfolio">Projects feeding the galaxy</SectionTitle>
-          <p className="mb-7 max-w-3xl leading-7 text-muted-foreground">Explore the work GO makes visible: games, learning, cultural projects and community initiatives. These figures reflect the current public project listings.</p>
+          <h2 id="numbers-heading" className="mb-8 text-3xl font-bold sm:text-4xl">GO in numbers</h2>
           <ImpactMetrics />
-          <p className="mt-5 max-w-3xl text-sm leading-6 text-muted-foreground">Project labels describe their current status on the GO website. A listing marked completed is not, by itself, proof that a game has been released.</p>
         </section>
 
         <section id="public-pitch" aria-labelledby="pitch-heading" className="scroll-mt-24">
@@ -84,7 +81,7 @@ export default function ImpactPage() {
 
         <section aria-labelledby="reporting-heading" className="rounded-xl border bg-card p-6 sm:p-8">
           <SectionTitle id="reporting-heading" eyebrow="Clear, public reporting">Built on work you can explore.</SectionTitle>
-          <p className="max-w-3xl leading-7 text-muted-foreground">This snapshot focuses on GO&apos;s public project portfolio. We publish activity measures when they can be verified consistently, and describe project status as it appears on the website. Portfolio totals are not website traffic, event attendance or a count of released games.</p>
+          <p className="max-w-3xl leading-7 text-muted-foreground">Project labels come from the GO portfolio. A completed listing is not necessarily a released game.</p>
           <Button asChild variant="outline" className="mt-6"><Link href="/contact">Share a project or correction</Link></Button>
         </section>
       </div>
