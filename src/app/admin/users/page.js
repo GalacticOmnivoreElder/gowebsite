@@ -22,7 +22,6 @@ import {
 } from "@/components/ui/select";
 import Link from "next/link";
 import { auth } from "@/firebase";
-import AdminOnboardingAnswers from "@/components/admin/AdminOnboardingAnswers";
 import { adminUserMembershipStatus, emptyAdminUserFilters, filterAdminUsers, loadAdminUsers } from "@/lib/admin-users.mjs";
 import { format } from "date-fns";
 import { UserPlus } from "lucide-react";
@@ -168,6 +167,10 @@ export default function UsersPage() {
           </Button>
         </div>
       </div>
+      <nav aria-label="User management" className="flex flex-wrap gap-2 border-b pb-3">
+        <Button asChild variant="secondary"><Link href="/admin/users" aria-current="page">Users</Link></Button>
+        <Button asChild variant="ghost"><Link href="/admin/users/onboarding">Onboarding answers</Link></Button>
+      </nav>
       {message ? <p role="status" className="rounded-md border p-3 text-sm">{message}</p> : null}
 
       {loadError ? (
@@ -339,7 +342,6 @@ export default function UsersPage() {
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex min-w-64 flex-col items-end gap-2">
-                    <AdminOnboardingAnswers user={user} />
                     <Input aria-label={`Administrative reason for ${user.name}`} placeholder="Reason required" value={reasons[user.id] || ""} onChange={(event) => setReasons((current) => ({ ...current, [user.id]: event.target.value }))} />
                     <Button variant="outline" size="sm" onClick={() => syncWhopMembership(user.id)} disabled={actionLoading?.startsWith(`${user.id}:`)}>
                       {actionLoading === `${user.id}:sync` ? "Syncing..." : "Sync Whop"}
