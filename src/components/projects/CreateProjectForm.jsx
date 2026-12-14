@@ -412,8 +412,8 @@ const CreateProjectContent = observer(() => {
     }
   };
 
-  const handleAddCategoryTag = () => {
-    const category = newCategoryTag.trim().replace(/\s+/g, " ");
+  const handleAddCategoryTag = (value = newCategoryTag) => {
+    const category = value.trim().replace(/\s+/g, " ");
 
     if (!category) {
       setCategoryInputError("Enter a category before adding it.");
@@ -703,6 +703,21 @@ const CreateProjectContent = observer(() => {
 
         <div>
           <Label>Category tags *</Label>
+          {!watchedValues.categoryTags.some(
+            (tag) => tag.trim().toLowerCase() === "education"
+          ) && (
+            <div className="mb-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleAddCategoryTag("Education")}
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Education
+              </Button>
+            </div>
+          )}
           <div className="flex gap-2 mb-2">
             <Input
               value={newCategoryTag}
@@ -717,7 +732,7 @@ const CreateProjectContent = observer(() => {
                 (e.preventDefault(), handleAddCategoryTag())
               }
             />
-            <Button type="button" onClick={handleAddCategoryTag} size="sm">
+            <Button type="button" onClick={() => handleAddCategoryTag()} size="sm">
               <Plus className="h-4 w-4" />
               <span className="sr-only">Add category</span>
             </Button>

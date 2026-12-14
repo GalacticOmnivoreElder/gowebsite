@@ -150,6 +150,7 @@ const CATEGORY_OPTIONS = [
   "Web",
   "VR/AR",
   "Educational",
+  "Education",
   "Art",
   "Music",
   "Programming",

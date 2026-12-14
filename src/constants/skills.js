@@ -5,6 +5,7 @@ export const SKILL_CATEGORIES = [
   "Audio",
   "Production",
   "Web & Tools",
+  "Education",
   "Other",
 ];
 
